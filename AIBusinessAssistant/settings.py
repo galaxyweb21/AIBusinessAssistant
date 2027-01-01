@@ -188,6 +188,7 @@ if DATABASE_URL:
         "default": dj_database_url.parse(
             DATABASE_URL,
             conn_max_age=600,
+            conn_health_checks=True,   # a database that sleeps or restarts (Neon, Render free) drops idle connections
             ssl_require=os.getenv("DATABASE_SSL_REQUIRE", "False" if DEBUG else "True").strip().lower() in {"1", "true", "yes", "on"},
         )
     }

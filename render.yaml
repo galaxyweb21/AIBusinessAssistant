@@ -15,7 +15,18 @@ services:
         value: "False"
       - key: SECRET_KEY
         generateValue: true
+      # An external Postgres (Neon, Supabase, ...) or Render's own: paste its connection string in the dashboard.
       - key: DATABASE_URL
+        sync: false
+      - key: RBAC_MODE
+        value: enforce
+      - key: CSP_MODE
+        value: enforce
+      - key: DJANGO_SUPERUSER_USERNAME
+        sync: false
+      - key: DJANGO_SUPERUSER_EMAIL
+        sync: false
+      - key: DJANGO_SUPERUSER_PASSWORD
         sync: false
       - key: GROQ_API_KEY
         sync: false

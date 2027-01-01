@@ -641,3 +641,8 @@ Discounts can also be limited to categories and given a minimum spend (Discounts
 Settings: in DEBUG mode `ALLOWED_HOSTS` from .env is now added to localhost, so a phone or an https tunnel can reach `runserver` (see 'Trying the app on a phone' in docs/OPERATIONS.md).
 
 Install button: a download icon in the top bar (hidden once the app is installed). On Android/desktop Chrome and Edge it opens the browser install prompt; on iPhone it explains Share > Add to Home Screen. The service worker is now registered on every page, not only the till.
+
+## Render deployment prepared
+
+- `render.yaml` takes `DATABASE_URL` from the dashboard (external Postgres such as Neon, or Render's own); `RBAC_MODE` and `CSP_MODE` are set to `enforce`; the operator account can be created from `DJANGO_SUPERUSER_*` variables during the build (`build.sh`), because the free plan has no shell. Step-by-step guide and free-plan limits: `docs/RENDER.md`.
+- Database connections are health-checked before reuse (`conn_health_checks`), so a sleeping external Postgres does not cause dropped-connection errors.

@@ -159,12 +159,3 @@ git branch -D main
 git branch -m main
 git push -f origin main
 
-
-New Github push
-
-git remote -v
-git push -u origin master
-
-
-
-cloudflared tunnel --url http://localhost:8000
