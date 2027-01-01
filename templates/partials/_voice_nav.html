@@ -1,0 +1,5 @@
+{% load static %}{% if voice_nav %}
+<link rel="stylesheet" href="{% static 'css/voice-nav.css' %}">
+{{ voice_nav|json_script:"voiceNavData" }}
+<script src="{% static 'js/voice-nav.js' %}" defer></script>
+{% endif %}

@@ -1,0 +1,26 @@
+{% extends "accounts/twofactor_base.html" %}
+{% block body %}
+<div class="auth-icon"><i class="fas fa-shield-alt"></i></div>
+<div class="auth-title">Two-factor is on</div>
+<div class="auth-subtitle">Since {{ record.enabled_at|date:"j M Y" }} &middot; {{ codes_left }} recovery code{{ codes_left|pluralize }} left</div>
+{% for m in messages %}<div class="{% if m.tags == 'error' %}alert-danger{% else %}alert-ok{% endif %}">{{ m }}</div>{% endfor %}
+{% if codes_left < 3 %}<div class="alert-warn">You are running low on recovery codes. Make new ones below.</div>{% endif %}
+<form method="post" action="{% url 'two_factor_recovery' %}" autocomplete="off">
+    {% csrf_token %}
+    <div class="form-group"><label for="c1">Current code</label>
+    <input id="c1" name="code" class="form-control code-input" autocomplete="one-time-code" maxlength="12" required></div>
+    <button type="submit" class="btn-auth btn-quiet"><i class="fas fa-key"></i> Make new recovery codes</button>
+</form>
+<hr class="sep">
+{% if required %}
+<p class="note">Your role requires two-factor sign-in, so it can't be turned off.</p>
+{% else %}
+<form method="post" action="{% url 'two_factor_disable' %}" autocomplete="off">
+    {% csrf_token %}
+    <div class="form-group"><label for="pw">Password</label><input id="pw" type="password" name="password" class="form-control" autocomplete="current-password" required></div>
+    <div class="form-group"><label for="c2">Current code</label><input id="c2" name="code" class="form-control code-input" autocomplete="one-time-code" maxlength="12" required></div>
+    <button type="submit" class="btn-auth btn-danger"><i class="fas fa-times"></i> Turn off two-factor</button>
+</form>
+{% endif %}
+<div class="auth-footer"><a href="{% url 'index' %}">Back to the app</a></div>
+{% endblock %}

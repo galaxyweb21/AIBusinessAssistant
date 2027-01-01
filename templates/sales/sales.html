@@ -1,0 +1,443 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}POS · {{ business.name }}{% endblock %}
+
+{% block custom_css %}
+<link rel="stylesheet" href="{% static 'css/pos-page.css' %}">
+<link rel="stylesheet" href="{% static 'css/pos-supermarket.css' %}">
+{% endblock %}
+
+{% block main_content %}
+<div class="pos-wrapper">
+
+    <!-- HEADER -->
+    <div class="pos-hero">
+        <div class="pos-hero-left">
+            <div class="pos-hero-icon">
+                <i class="fas fa-cash-register"></i>
+            </div>
+            <div>
+                <h1>Point of Sale</h1>
+                <p>Fast · Secure · Intelligent sales</p>
+            </div>
+        </div>
+
+        <div class="pos-hero-right">
+            <div class="pos-hero-widget">
+                <small>Cashier</small>
+                <strong>{{ request.user.get_full_name|default:request.user.username }}</strong>
+            </div>
+            <div class="pos-hero-widget">
+                <small>Business</small>
+                <strong>{{ business.name }}</strong>
+            </div>
+            <div class="pos-hero-widget">
+                <small>Date</small>
+                <strong id="liveDate">—</strong>
+            </div>
+            <div class="pos-hero-widget success">
+                <i class="fas fa-circle"></i>
+                Shift Open
+            </div>
+            <a href="{% url 'view_sales' %}" class="pos-history-link" title="Review completed sales, refunds and invoices">
+                <i class="fas fa-receipt"></i>
+                Sales History
+                <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- KPI ROW -->
+    <div class="pos-kpis">
+        <div class="pos-kpi">
+            <div class="pos-kpi-icon"><i class="fas fa-shopping-cart"></i></div>
+            <div>
+                <div class="pos-kpi-label">Today's Orders</div>
+                <div class="pos-kpi-value" id="todayOrders"
+                     data-target="{{ today_orders_count|default:0 }}">0</div>
+            </div>
+        </div>
+
+        <div class="pos-kpi">
+            <div class="pos-kpi-icon"><i class="fas fa-money-bill-wave"></i></div>
+            <div>
+                <div class="pos-kpi-label">Today's Sales</div>
+                <div class="pos-kpi-value" id="todaySales"
+                     data-target="{{ today_sales_total|default:0 }}"
+                     data-currency="true">GH¢0.00</div>
+            </div>
+        </div>
+
+        <div class="pos-kpi">
+            <div class="pos-kpi-icon"><i class="fas fa-box-open"></i></div>
+            <div>
+                <div class="pos-kpi-label">Products</div>
+                <div class="pos-kpi-value" id="totalProducts"
+                     data-target="{{ products.paginator.count|default:0 }}">0</div>
+            </div>
+        </div>
+
+        <div class="pos-kpi">
+            <div class="pos-kpi-icon"><i class="fas fa-shopping-basket"></i></div>
+            <div>
+                <div class="pos-kpi-label">Cart Items</div>
+                <div class="pos-kpi-value" id="headerCartCount">0</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- COMMAND BAR -->
+    <div class="pos-command-bar">
+        <div class="pos-search-box">
+            <i class="fas fa-search"></i>
+            <input
+                id="productSearchInput"
+                type="text"
+                placeholder="Search product, barcode, SKU… (press /)"
+                autocomplete="off">
+        </div>
+
+        <select id="categoryFilter" class="pos-select">
+            <option value="">All Categories</option>
+            {% for category in categories %}
+                <option value="{{ category.id }}">{{ category.name }}</option>
+            {% endfor %}
+        </select>
+
+        <button class="pos-view-btn active" id="gridViewBtn" title="Grid view" type="button">
+            <i class="fas fa-th-large"></i>
+        </button>
+        <button class="pos-view-btn" id="listViewBtn" title="List view" type="button">
+            <i class="fas fa-list"></i>
+        </button>
+    </div>
+
+    <!-- CATEGORY PILLS -->
+    <div class="pos-category-pills" id="categoryPills" data-scroll-chips>
+        <button class="pos-pill active" data-category="" type="button">All</button>
+        {% for category in categories %}
+            <button class="pos-pill" data-category="{{ category.id }}" type="button">
+                {{ category.name }}
+            </button>
+        {% endfor %}
+    </div>
+
+    <!-- BARCODE -->
+    <div class="pos-barcode-row">
+        <div class="pos-barcode-input">
+            <i class="fas fa-barcode"></i>
+            <input type="text"
+                   id="manualBarcodeInput"
+                   placeholder="Scan barcode or type + Enter (POS mode)"
+                   autocomplete="off">
+            <div class="pos-barcode-badge">LIVE SCAN</div>
+        </div>
+    </div>
+
+    {% include 'partials/_alerts.html' %}
+
+    <!-- MAIN LAYOUT -->
+    <div class="pos-layout">
+
+        <!-- PRODUCTS -->
+        <div>
+            <div class="pos-products-meta" aria-live="polite">
+                <span>Product catalogue <span aria-hidden="true">·</span> <strong id="productsShownCount">{{ products|length }}</strong> of <strong id="productsTotalCount">{{ products.paginator.count }}</strong> products</span>
+                <span>Showing 12 products per page</span>
+            </div>
+            <div class="pos-product-grid" id="productGrid">
+                {% include 'sales/partials/product_grid.html' %}
+            </div>
+
+            <div class="pos-product-grid" id="skeletonRow" style="display:none; margin-top:18px;">
+                <div class="pos-skeleton">
+                    <div class="pos-skeleton-shimmer" style="height:150px;"></div>
+                    <div class="pos-skeleton-shimmer" style="height:14px; margin:14px 16px; border-radius:6px;"></div>
+                    <div class="pos-skeleton-shimmer" style="height:12px; margin:0 16px; border-radius:6px; width:60%;"></div>
+                </div>
+                <div class="pos-skeleton">
+                    <div class="pos-skeleton-shimmer" style="height:150px;"></div>
+                    <div class="pos-skeleton-shimmer" style="height:14px; margin:14px 16px; border-radius:6px;"></div>
+                    <div class="pos-skeleton-shimmer" style="height:12px; margin:0 16px; border-radius:6px; width:60%;"></div>
+                </div>
+            </div>
+
+            {% if products.has_next %}
+            <div class="text-center pos-load-more-wrap" style="margin-top:20px;">
+                <button id="loadMoreBtn" type="button">
+                    <i class="fas fa-chevron-down" aria-hidden="true"></i> Load More Products
+                </button>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- CART -->
+        <div>
+            <div class="pos-cart" id="cartPanel">
+
+                <div class="pos-cart-header-row">
+                    <div class="pos-cart-header">Current order</div>
+                    <span class="pos-cart-header-count" id="cartHeaderCount">0 items</span>
+                </div>
+                <div class="pos-cart-subtitle">Review items, adjust quantities, then take payment.</div>
+
+                <div class="pos-cart-items" id="cartItems">
+                    <div class="pos-cart-empty">
+                        <i class="fas fa-shopping-cart"></i>
+                        <p style="margin:0;">Cart is empty</p>
+                    </div>
+                </div>
+
+                <div class="pos-cart-summary">
+                    <div class="summary-line">
+                        <span>Items</span>
+                        <span id="cartCount">0</span>
+                    </div>
+                    <div class="summary-line">
+                        <span>Subtotal</span>
+                        <span id="cartSubtotal">GH¢0.00</span>
+                    </div>
+                    <div class="summary-line">
+                        <span>Tax</span>
+                        <span id="modalTax">GH¢0.00</span>
+                    </div>
+                    <div class="summary-line">
+                        <span>Discount</span>
+                        <span id="modalDiscount">GH¢0.00</span>
+                    </div>
+                    <div class="summary-line total">
+                        <span>Total</span>
+                        <span id="modalGrandTotal">GH¢0.00</span>
+                    </div>
+                </div>
+
+                <div class="pos-cart-action">
+                    <div class="pos-cart-action-total">
+                        <span>Amount due</span>
+                        <strong id="checkoutActionTotal">GH¢0.00</strong>
+                    </div>
+                    <button type="button" class="pos-checkout-btn" id="openCheckoutBtn" disabled>
+                        <i class="fas fa-cash-register" aria-hidden="true"></i>
+                        <span>Checkout &amp; payment</span>
+                        <span class="kbd-hint">F2</span>
+                    </button>
+                    <small class="pos-cart-action-note">Review payment details before completing the sale</small>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- FLOATING CHECKOUT (mobile) -->
+<button type="button" class="floating-checkout-btn" id="floatingCheckoutBtn" disabled>
+    <span class="floating-checkout-copy">
+        <span class="floating-checkout-icon"><i class="fas fa-cash-register" aria-hidden="true"></i></span>
+        <span class="floating-checkout-label"><strong>Checkout &amp; payment</strong><small><span id="floatingCartCount">0</span> items in current order</small></span>
+    </span>
+    <span class="floating-checkout-trailing"><span id="floatingCheckoutTotal">GH¢0.00</span><i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+</button>
+
+<!-- CHECKOUT OVERLAY -->
+<div class="checkout-overlay" id="checkoutOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Checkout and payment" style="display:none;">
+    <div class="checkout-panel">
+
+        <form method="POST" id="checkoutForm" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="pos_token" value="{{ pos_token|default:'' }}">
+
+            <div class="checkout-header">
+                <div class="checkout-header-copy">
+                    <h4>Checkout &amp; payment</h4>
+                    <div class="checkout-header-subtitle">Confirm the customer, payment method and amount received.</div>
+                </div>
+                <div class="checkout-due-chip"><span>Total due</span><strong id="checkoutHeaderTotal">GH¢0.00</strong></div>
+                <button type="button" class="checkout-close" id="closeCheckoutBtn" aria-label="Close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="checkout-body">
+
+                <div class="checkout-col">
+                    <div class="checkout-section-title">Customer</div>
+                    <div style="display:none;">{{ form.customer }}</div>
+                    <div class="customer-panel">
+                        <div>
+                            <div class="cp-name" id="selectedCustomerName">Walk-in Customer</div>
+                            <div class="cp-sub">Tap the button to add or pick a customer</div>
+                        </div>
+                        <button type="button" class="cp-add-btn" id="openCustomerBtn" title="Add customer">
+                            <i class="fas fa-user-plus"></i>
+                        </button>
+                    </div>
+
+                    <div class="checkout-section-title">Tax</div>
+                    <div style="display:none;">{{ form.tax }}{{ form.discount }}</div>
+                    <input type="hidden" name="charges_mode" value="chips">
+                    <div id="chargeInputs"></div>
+                    <div class="td-pill-row" id="taxPillRow">
+                        <button type="button" class="td-pill{% if not auto_charges or not taxes %} active{% endif %}" data-tax-id="" data-rate="0">
+                            No Tax
+                        </button>
+                        {% for t in taxes %}
+                            <button type="button" class="td-pill{% if auto_charges %} active{% endif %}"
+                                    data-tax-id="{{ t.id }}"
+                                    data-name="{{ t.name }}"
+                                    data-rate="{{ t.tax_percentage }}">
+                                {{ t.name }} ({{ t.tax_percentage }}%)
+                            </button>
+                        {% endfor %}
+                    </div>
+                    <div class="td-hint">{% if taxes %}{% if auto_charges %}All active taxes are added automatically. Tap one to leave it out of this sale.{% else %}Tap the taxes that apply to this sale.{% endif %}{% else %}There are no active taxes.{% endif %}</div>
+
+                    <div class="checkout-section-title" style="margin-top:18px;">Discount</div>
+                    <div class="td-pill-row" id="discountPillRow">
+                        <button type="button" class="td-pill{% if not auto_charges or not discounts %} active{% endif %}" data-discount-id="" data-rate="0">
+                            None
+                        </button>
+                        {% for d in discounts %}
+                            <button type="button" class="td-pill{% if auto_charges %} active{% endif %}"
+                                    data-discount-id="{{ d.id }}"
+                                    data-name="{{ d.name }}"
+                                    data-rate="{{ d.percentage }}">
+                                {{ d.name }} ({{ d.percentage }}%)
+                            </button>
+                        {% endfor %}
+                    </div>
+                    <div class="td-hint">{% if discounts %}{% if auto_charges %}All running discounts are applied automatically. Tap one to leave it out of this sale.{% else %}Tap the discounts that apply to this sale.{% endif %}{% else %}There are no running discounts.{% endif %}</div>
+
+                    <div class="checkout-section-title" style="margin-top:22px;">Receipt Preview</div>
+
+                    <div class="receipt-preview-box">
+                        <div class="receipt-preview-shop">{{ business.name }}</div>
+                        <div class="receipt-preview-sub">Live preview — updates as you pay</div>
+                        <div id="receiptLines"></div>
+                        <div class="receipt-divider"></div>
+                        <div class="receipt-line grand">
+                            <span>Total</span>
+                            <span id="receiptGrandTotal">GH¢0.00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="checkout-col">
+                    <div class="checkout-section-title">Payment Method</div>
+                    <div style="display:none;">{{ form.payment_method }}</div>
+                    <div class="pay-method-grid" id="payMethodGrid">
+                        <button type="button" class="pay-method-pill" data-method="Cash">
+                            <i class="fas fa-money-bill-wave"></i> Cash
+                        </button>
+                        <button type="button" class="pay-method-pill" data-method="Mobile Money">
+                            <i class="fas fa-mobile-screen-button"></i> Mobile Money
+                        </button>
+                        <button type="button" class="pay-method-pill" data-method="Card">
+                            <i class="fas fa-credit-card"></i> Card
+                        </button>
+                        <button type="button" class="pay-method-pill" data-method="Bank Transfer">
+                            <i class="fas fa-building-columns"></i> Bank Transfer
+                        </button>
+                    </div>
+
+                    <div id="cashPanel" style="display:none;">
+                        <div class="checkout-section-title">Quick Cash</div>
+                        <div class="quick-cash-grid" id="quickCashGrid"></div>
+                    </div>
+
+                    <div id="referencePanel" style="display:none;">
+                        <div class="checkout-section-title" id="referenceLabel">Transaction Reference</div>
+                        <input type="text"
+                               id="paymentReference"
+                               class="checkout-input"
+                               placeholder="e.g. Mobile Money transaction ID">
+                    </div>
+
+                    <div class="checkout-section-title">Amount Paid</div>
+                    <input type="number"
+                           step="0.01"
+                           min="0"
+                           name="amount_paid"
+                           id="amountPaid"
+                           class="checkout-input"
+                           placeholder="Enter amount paid">
+
+                    <div class="pos-cart-summary" style="margin:0 0 6px;">
+                        <div class="summary-line">
+                            <span>Total Due</span>
+                            <span id="checkoutTotalDisplay">GH¢0.00</span>
+                        </div>
+                        <div class="summary-line">
+                            <span>Balance</span>
+                            <span class="balance-display" id="balanceDisplay">GH¢0.00</span>
+                        </div>
+                    </div>
+
+                    <div id="hiddenCartInputs"></div>
+                </div>
+
+            </div>
+
+            <div class="checkout-footer">
+                <input type="hidden" name="sale_type" id="saleType" value="Completed">
+
+                <button type="button" class="checkout-proforma-btn" id="proformaBtn">
+                    <i class="fas fa-file-invoice"></i> Pro-forma
+                </button>
+
+                <button type="submit" class="checkout-confirm-btn" id="completeSaleBtn">
+                    Complete Sale <span class="kbd-hint">Ctrl+Enter</span>
+                </button>
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+<!-- CUSTOMER PANEL -->
+<div class="customer-panel-overlay" id="customerOverlay">
+    <div class="customer-panel-box">
+
+        <div class="checkout-header">
+            <h4>Customer Information</h4>
+            <button type="button" class="checkout-close" id="closeCustomerBtn" aria-label="Close">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <div class="checkout-col" style="padding: 22px 26px;">
+            <div class="checkout-section-title">Customer Name</div>
+            <input type="text" id="customer_name" class="checkout-input" placeholder="Enter customer name">
+
+            <div class="checkout-section-title">Phone Number</div>
+            <input type="text" id="customer_phone" class="checkout-input" placeholder="e.g. 024 123 4567">
+
+            <div class="checkout-section-title">Email Address</div>
+            <input type="email" id="customer_email" class="checkout-input" placeholder="customer@example.com">
+        </div>
+
+        <div class="checkout-footer">
+            <button type="button" class="checkout-proforma-btn" id="cancelCustomerBtn">Cancel</button>
+            <button type="button" class="checkout-confirm-btn" id="customerSubmitBtn">
+                Continue <i class="fas fa-arrow-right"></i>
+            </button>
+        </div>
+
+    </div>
+</div>
+
+<!-- TOAST STACK -->
+<div class="toast-stack" id="toastStack"></div>
+
+{% endblock %}
+
+{% block custom_js %}
+{% if open_document_url %}{{ open_document_url|json_script:"posOpenDocument" }}{% endif %}
+{{ voice_aliases|json_script:"posVoiceAliases" }}
+<script nonce="{{ csp_nonce }}">window.POS_CONFIG={currentPage:{{ products.number|default:1 }},barcodeUrl:"{% url 'barcode_lookup' %}",quoteUrl:"{% url 'sales_quote' %}",taxInclusive:{{ tax_inclusive|yesno:"true,false" }},taxAfterDiscount:{{ tax_after_discount|yesno:"true,false" }},customerUrl:"{% url 'check_or_create_customer' %}",syncUrl:"{% url 'sales' %}",workerUrl:"{% url 'service-worker' %}",businessId:{{ business.pk|default:0 }}};</script>
+<script src="{% static 'js/pos-page.js' %}?v=1"></script>
+<script src="{% static 'js/pos-supermarket.js' %}"></script>
+<script src="{% static 'js/offline-till.js' %}?v=1"></script>
+{% endblock %}

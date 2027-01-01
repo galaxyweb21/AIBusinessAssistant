@@ -1,0 +1,23 @@
+{% load uitext %}{% autoescape off %}{% if frequency == "daily" %}{% tr "Daily sales summary" %}{% else %}{% tr "Weekly sales summary" %}{% endif %} - {{ business.name }}
+{{ when }}
+
+{% tr "Sales" %}: {{ totals.sales }}
+{% tr "Total takings" %}: {{ totals.total|floatformat:2 }}
+{% tr "Tax collected" %}: {{ totals.tax|floatformat:2 }}
+{% tr "Discounts given" %}: {{ totals.discount|floatformat:2 }}
+{% tr "Profit" %}: {{ totals.profit|floatformat:2 }}
+
+{% tr "By payment method" %}:
+{% for r in by_method %}  {{ r.name }}: {{ r.total|floatformat:2 }} ({% if r.sales == 1 %}{% tr "{0} sale" r.sales %}{% else %}{% tr "{0} sales" r.sales %}{% endif %})
+{% empty %}  {% tr "No sales in this period." %}
+{% endfor %}
+{% tr "Best sellers" %}:
+{% for r in top_products %}  {{ r.name }}: {% tr "{0} sold" r.units %}, {{ r.revenue|floatformat:2 }}
+{% empty %}  -
+{% endfor %}
+{% if low_stock == 1 %}{% tr "Stock: 1 product at or below the minimum, {0} out of stock." out_of_stock %}{% else %}{% tr "Stock: {0} products at or below the minimum, {1} out of stock." low_stock out_of_stock %}{% endif %}
+{% if closing %}{% if closing.total_difference == 0 %}{% tr "Till closed ({0}): balanced." closing.reference %}{% elif closing.total_difference > 0 %}{% tr "Till closed ({0}): over by {1}." closing.reference closing.total_difference|floatformat:2 %}{% else %}{% tr "Till closed ({0}): short by {1}." closing.reference closing.total_difference|floatformat:2 %}{% endif %}
+{% else %}{% tr "Till not closed yet for this period." %}
+{% endif %}
+{% tr "You get this because summaries are switched on for {0}. Change it under Email Summaries in the app." business.name %}
+{% endautoescape %}

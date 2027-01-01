@@ -1,0 +1,37 @@
+# Runtime dependencies (only what the code imports or Django needs).
+# Transitive packages (reportlab, svglib, lxml, pyHanko, cryptography, ...) are
+# resolved by xhtml2pdf; do not pin them here unless you need to override.
+
+Django==5.2.20
+djangorestframework==3.18.3
+django-crispy-forms==2.4
+crispy-bootstrap5==2025.6
+
+# Serving
+gunicorn==23.0.0
+whitenoise==6.9.0
+
+# Database (mysqlclient only if you use the DB_NAME/MySQL option)
+psycopg[binary]==3.2.13
+dj-database-url==2.2.0
+# mysqlclient==2.2.4
+
+# Config / cache
+python-dotenv==1.2.2
+redis==6.1.1            # used by CACHE_URL (Django's RedisCache backend)
+
+# Imaging + PDF
+Pillow==13.0.0          # required by ImageField
+xhtml2pdf==0.2.17
+
+# Utilities
+python-dateutil==2.9.0.post0
+requests==2.34.2
+urllib3==2.8.1
+
+# AI
+groq==0.33.0
+
+# Two-factor sign-in (accounts/twofactor.py). segno draws the QR code (optional: without it only the setup key is shown).
+cryptography>=42      # encrypts the stored authenticator secrets (already installed by xhtml2pdf)
+segno==1.6.6

@@ -1,0 +1,35 @@
+{% extends 'base/base.html' %}
+{% block title %}{{ closing.reference }} · Till Closing{% endblock %}
+{% block main_content %}
+<div style="margin-left: 280px; padding: 100px 24px 40px 24px; min-height: 100vh; background-color: var(--bg-main, #f8fafc);">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
+        <div>
+            <h1 style="font-size: 24px; font-weight: 800; color: var(--text-main, #0f172a); margin: 0;">{{ closing.reference }}
+                {% if closing.total_difference == 0 %}<span class="badge bg-success align-middle" style="font-size: 12px;">Balanced</span>
+                {% elif closing.total_difference > 0 %}<span class="badge bg-info align-middle" style="font-size: 12px;">Over {{ closing.total_difference|floatformat:2 }}</span>
+                {% else %}<span class="badge bg-danger align-middle" style="font-size: 12px;">Short {{ closing.total_difference|floatformat:2 }}</span>{% endif %}</h1>
+            <p style="margin: 5px 0 0; color: var(--text-muted, #64748b); font-size: 14px;">{{ closing.period_start|date:"d M Y H:i" }} to {{ closing.period_end|date:"d M Y H:i" }} &middot; closed by {{ closing.closed_by.username|default:"-" }}{% if closing.notes %} &middot; {{ closing.notes }}{% endif %}</p>
+        </div>
+        <div class="d-flex gap-2">
+            {% if is_management %}<a href="{% url 'till_closing_csv' closing.pk %}" class="btn btn-outline-secondary"><i class="fas fa-file-csv me-1"></i> CSV</a>
+            <a href="{% url 'till_closing_list' %}" class="btn btn-outline-secondary">All closings</a>{% endif %}
+            <a href="{% url 'till_close' %}" class="btn btn-outline-primary">Back</a>
+        </div>
+    </div>
+    {% include 'partials/_alerts.html' %}
+    <div class="card border-0 shadow-sm" style="border-radius: 16px; background: var(--bg-card, #fff);">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0 mobile-cards">
+                <thead class="bg-light"><tr><th class="ps-4">Method</th><th class="text-end">Sales</th><th class="text-end">Expected</th><th class="text-end">Counted</th><th class="text-end pe-4">Difference</th></tr></thead>
+                <tbody>
+                    {% for l in lines %}
+                    <tr><td class="ps-4">{{ l.method }}</td><td class="text-end">{{ l.sales_count }}</td><td class="text-end">{{ l.expected|floatformat:2 }}</td><td class="text-end">{{ l.counted|floatformat:2 }}</td>
+                        <td class="text-end pe-4" style="font-weight: 700; color: {% if l.difference < 0 %}#dc2626{% elif l.difference > 0 %}#0284c7{% else %}#16a34a{% endif %};">{{ l.difference|floatformat:2 }}</td></tr>
+                    {% endfor %}
+                    <tr style="font-weight: 800;"><td class="ps-4">Total</td><td></td><td class="text-end">{{ closing.total_expected|floatformat:2 }}</td><td class="text-end">{{ closing.total_counted|floatformat:2 }}</td><td class="text-end pe-4">{{ closing.total_difference|floatformat:2 }}</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

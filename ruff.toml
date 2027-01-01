@@ -1,0 +1,9 @@
+# Baseline catches real bugs only (syntax errors, undefined names, bad
+# comparisons). Unused/redefined imports (F401/F811) exist in legacy code and
+# are tracked in the roadmap; enable them after the wildcard-import cleanup.
+line-length = 120
+target-version = "py312"
+extend-exclude = ["static", "staticfiles", "media", "venv", "*/migrations/*"]
+
+[lint]
+select = ["E9", "F63", "F7", "F82"]

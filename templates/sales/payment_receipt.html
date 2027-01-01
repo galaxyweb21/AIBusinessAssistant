@@ -1,0 +1,26 @@
+{% extends 'base/blank.html' %}
+{% block title %}Payment receipt · {{ payment.number }}{% endblock %}
+{% block custom_css %}
+<style>
+.pay-wrap { max-width: 420px; margin: 24px auto; padding: 24px; background: #fff; color: #111; border: 1px solid #e5e7eb; border-radius: 16px; font-family: system-ui, sans-serif; }
+.pay-wrap h1 { font-size: 20px; margin: 0 0 4px; }
+.pay-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed #d1d5db; }
+.pay-big { font-size: 26px; font-weight: 800; text-align: center; margin: 16px 0; }
+@media print { .no-print { display: none !important; } .pay-wrap { border: 0; margin: 0; } }
+</style>
+{% endblock %}
+{% block main_content %}
+<div class="pay-wrap">
+    <h1>{{ business.name }}</h1>
+    <div style="color:#6b7280;font-size:13px;margin-bottom:12px">Payment receipt</div>
+    <div class="pay-big">{{ payment.amount|floatformat:2 }}</div>
+    <div class="pay-row"><span>Receipt no.</span><strong>{{ payment.number }}</strong></div>
+    <div class="pay-row"><span>Date</span><span>{{ payment.created_at|date:"d M Y H:i" }}</span></div>
+    <div class="pay-row"><span>Received from</span><span>{{ customer.full_name }}</span></div>
+    <div class="pay-row"><span>Paid by</span><span>{{ payment.payment_method }}</span></div>
+    {% if payment.reference %}<div class="pay-row"><span>Reference</span><span>{{ payment.reference }}</span></div>{% endif %}
+    <div class="pay-row"><span>Received by</span><span>{{ payment.received_by.get_full_name|default:payment.received_by.username }}</span></div>
+    <div class="pay-row"><span>Still owed</span><strong>{{ balance|floatformat:2 }}</strong></div>
+    <div class="no-print" style="text-align:center;margin-top:16px"><button data-print class="btn btn-primary" type="button">Print</button></div>
+</div>
+{% endblock %}

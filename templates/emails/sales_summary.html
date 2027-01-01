@@ -1,0 +1,22 @@
+{% load uitext %}<!doctype html>
+<html lang="{{ doc_lang|default:'en' }}" dir="{{ doc_dir|default:'ltr' }}"><body style="margin:0;padding:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#0f172a;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:12px;">
+<tr><td style="padding:24px 28px 8px;"><div style="font-size:13px;color:#475569;">{% if frequency == "daily" %}{% tr "Daily sales summary" %}{% else %}{% tr "Weekly sales summary" %}{% endif %}</div>
+<div style="font-size:22px;font-weight:700;">{{ business.name }}</div><div style="font-size:13px;color:#475569;">{{ when }}</div></td></tr>
+<tr><td style="padding:8px 28px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+<tr><td style="padding:10px 0;color:#475569;">{% tr "Sales" %}</td><td align="right" style="font-weight:700;">{{ totals.sales }}</td></tr>
+<tr><td style="padding:10px 0;color:#475569;border-top:1px solid #e2e8f0;">{% tr "Total takings" %}</td><td align="right" style="font-weight:700;border-top:1px solid #e2e8f0;">{{ totals.total|floatformat:2 }}</td></tr>
+<tr><td style="padding:10px 0;color:#475569;border-top:1px solid #e2e8f0;">{% tr "Tax collected" %}</td><td align="right" style="border-top:1px solid #e2e8f0;">{{ totals.tax|floatformat:2 }}</td></tr>
+<tr><td style="padding:10px 0;color:#475569;border-top:1px solid #e2e8f0;">{% tr "Discounts given" %}</td><td align="right" style="border-top:1px solid #e2e8f0;">{{ totals.discount|floatformat:2 }}</td></tr>
+<tr><td style="padding:10px 0;color:#475569;border-top:1px solid #e2e8f0;">{% tr "Profit" %}</td><td align="right" style="font-weight:700;border-top:1px solid #e2e8f0;">{{ totals.profit|floatformat:2 }}</td></tr></table></td></tr>
+<tr><td style="padding:12px 28px 0;font-weight:700;">{% tr "By payment method" %}</td></tr>
+<tr><td style="padding:4px 28px 8px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+{% for r in by_method %}<tr><td style="padding:6px 0;color:#475569;">{{ r.name }} ({{ r.sales }})</td><td align="right">{{ r.total|floatformat:2 }}</td></tr>{% empty %}<tr><td style="padding:6px 0;color:#475569;">{% tr "No sales in this period." %}</td></tr>{% endfor %}</table></td></tr>
+<tr><td style="padding:12px 28px 0;font-weight:700;">{% tr "Best sellers" %}</td></tr>
+<tr><td style="padding:4px 28px 8px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+{% for r in top_products %}<tr><td style="padding:6px 0;color:#475569;">{{ r.name }} ({% tr "{0} sold" r.units %})</td><td align="right">{{ r.revenue|floatformat:2 }}</td></tr>{% empty %}<tr><td style="padding:6px 0;color:#475569;">-</td></tr>{% endfor %}</table></td></tr>
+<tr><td style="padding:12px 28px;color:#475569;font-size:14px;">{% if low_stock == 1 %}{% tr "Stock: 1 product at or below the minimum, {0} out of stock." out_of_stock %}{% else %}{% tr "Stock: {0} products at or below the minimum, {1} out of stock." low_stock out_of_stock %}{% endif %}<br>
+{% if closing %}{% if closing.total_difference == 0 %}{% tr "Till closed ({0}): balanced." closing.reference %}{% elif closing.total_difference > 0 %}{% tr "Till closed ({0}): over by {1}." closing.reference closing.total_difference|floatformat:2 %}{% else %}{% tr "Till closed ({0}): short by {1}." closing.reference closing.total_difference|floatformat:2 %}{% endif %}{% else %}{% tr "Till not closed yet for this period." %}{% endif %}</td></tr>
+<tr><td style="padding:16px 28px 24px;font-size:12px;color:#64748b;">{% tr "You get this because summaries are switched on for {0}. Change it under Email Summaries in the app." business.name %}</td></tr>
+</table></td></tr></table></body></html>

@@ -1,0 +1,52 @@
+{% extends 'base/base.html' %}
+{% block title %}Activity log{% endblock %}
+
+{% block main_content %}
+<div id="activityPageWrapper" style="margin-left: 280px; padding: 100px 24px 40px 24px; min-height: 100vh; background-color: var(--bg-main, #f8fafc);">
+    <div class="mb-4">
+        <h1 style="font-size: 24px; font-weight: 800; color: var(--text-main, #0f172a); margin: 0;">Activity log</h1>
+        <p style="margin: 5px 0 0; color: var(--text-muted, #64748b); font-size: 14px;">Who did what in your business, newest first.</p>
+    </div>
+
+    <form method="get" class="d-flex flex-wrap gap-2 mb-3" role="search">
+        <input type="search" name="q" value="{{ q }}" class="form-control" style="max-width: 320px;" placeholder="Search person, action or details" aria-label="Search the activity log">
+        <select name="action" class="form-select" style="max-width: 220px;" aria-label="Filter by action">
+            <option value="">All actions</option>
+            {% for a in actions %}<option value="{{ a }}" {% if a == action %}selected{% endif %}>{{ a }}</option>{% endfor %}
+        </select>
+        <label class="d-flex align-items-center gap-1 text-muted" style="font-size:13px;">From
+            <input type="date" name="from" value="{{ date_from|date:'Y-m-d' }}" class="form-control" aria-label="From date"></label>
+        <label class="d-flex align-items-center gap-1 text-muted" style="font-size:13px;">To
+            <input type="date" name="to" value="{{ date_to|date:'Y-m-d' }}" class="form-control" aria-label="To date"></label>
+        <button class="btn btn-primary" type="submit">Filter</button>
+        <a class="btn btn-outline-secondary" href="{% url 'activity_log_csv' %}?q={{ q|urlencode }}&action={{ action|urlencode }}&from={{ date_from|date:'Y-m-d' }}&to={{ date_to|date:'Y-m-d' }}"><i class="fas fa-file-csv"></i> Export CSV</a>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table align-middle mobile-cards">
+            <thead><tr><th>When</th><th>Person</th><th>Action</th><th>Details</th><th>IP address</th></tr></thead>
+            <tbody>
+            {% for row in page %}
+                <tr>
+                    <td>{{ row.created_at|date:"d M Y, H:i" }}</td>
+                    <td>{{ row.user.get_username|default:"-" }}</td>
+                    <td>{{ row.action }}</td>
+                    <td>{{ row.description|default:"" }}</td>
+                    <td>{{ row.ip_address|default:"-" }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-4">No activity recorded yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page.has_other_pages %}
+    <nav class="d-flex gap-2 align-items-center" aria-label="Pages">
+        {% if page.has_previous %}<a class="btn btn-outline-secondary btn-sm" href="?page={{ page.previous_page_number }}&q={{ q|urlencode }}&action={{ action|urlencode }}&from={{ date_from|date:'Y-m-d' }}&to={{ date_to|date:'Y-m-d' }}">Previous</a>{% endif %}
+        <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a class="btn btn-outline-secondary btn-sm" href="?page={{ page.next_page_number }}&q={{ q|urlencode }}&action={{ action|urlencode }}&from={{ date_from|date:'Y-m-d' }}&to={{ date_to|date:'Y-m-d' }}">Next</a>{% endif %}
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "accounts/twofactor_base.html" %}
+{% block title %}Verify it's you{% endblock %}
+{% block body %}
+<div class="auth-icon"><i class="fas fa-shield-alt"></i></div>
+<div class="auth-title">Two-factor check</div>
+<div class="auth-subtitle">Enter the 6-digit code from your authenticator app</div>
+{% if error %}<div class="alert-danger">{{ error }}</div>{% endif %}
+<form method="post" autocomplete="off">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="form-group">
+        <label for="code">Code</label>
+        <input id="code" name="code" class="form-control code-input" inputmode="text" autocomplete="one-time-code" maxlength="12" autofocus required>
+    </div>
+    <p class="note">Lost your phone? Type one of your recovery codes instead (it works once).</p>
+    <button type="submit" class="btn-auth"><i class="fas fa-check"></i> Verify</button>
+</form>
+<div class="auth-footer">
+    <form method="post" action="{% url 'user-logout' %}">{% csrf_token %}<button type="submit" class="btn-auth btn-quiet" style="height:44px;font-size:13px">Sign out</button></form>
+</div>
+{% endblock %}

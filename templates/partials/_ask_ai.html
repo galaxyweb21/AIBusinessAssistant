@@ -1,0 +1,9 @@
+{% load static %}{% if ask_ai_links %}
+<link rel="stylesheet" href="{% static 'css/ask-ai.css' %}">
+<details class="ask-ai" id="askAi">
+    <summary><i class="fas fa-robot" aria-hidden="true"></i> <span class="ask-ai-text">Ask about this page</span></summary>
+    <ul>
+        {% for link in ask_ai_links %}<li><a href="{{ link.url }}">{{ link.label }}</a></li>{% endfor %}
+    </ul>
+</details>
+{% endif %}

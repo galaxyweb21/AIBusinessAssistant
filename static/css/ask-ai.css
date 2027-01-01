@@ -1,0 +1,21 @@
+.ask-ai{position:fixed;right:18px;bottom:18px;z-index:2147482000;font:600 13px/1.2 system-ui,sans-serif}
+.ask-ai summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:999px;background:#fff;color:#1d4ed8;border:1px solid #bfdbfe;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.ask-ai summary::-webkit-details-marker{display:none}
+.ask-ai summary:hover{background:#eff6ff}
+.ask-ai summary:focus-visible{outline:3px solid #60a5fa;outline-offset:3px}
+.ask-ai ul{position:absolute;right:0;bottom:52px;margin:0;padding:6px;list-style:none;min-width:210px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.22)}
+.ask-ai li a{display:block;padding:9px 12px;border-radius:8px;color:#111827;text-decoration:none}
+.ask-ai li a:hover,.ask-ai li a:focus-visible{background:#eff6ff;color:#1d4ed8}
+html.dark-mode .ask-ai summary,body.dark-mode .ask-ai summary{background:#1f2937;color:#93c5fd;border-color:#374151}
+html.dark-mode .ask-ai ul,body.dark-mode .ask-ai ul{background:#1f2937;border-color:#374151}
+html.dark-mode .ask-ai li a,body.dark-mode .ask-ai li a{color:#f3f4f6}
+html.dark-mode .ask-ai li a:hover,body.dark-mode .ask-ai li a:hover{background:#374151;color:#93c5fd}
+@media print{.ask-ai{display:none!important}}
+@media (max-width:520px){.ask-ai{bottom:76px}}
+/* phones: a small round icon on the bottom edge (the sales page's "View cart" bar sits above it) */
+@media (max-width:575px){
+  .ask-ai{bottom:18px;right:14px}
+  .ask-ai summary{width:40px;height:40px;padding:0;justify-content:center;opacity:.94}
+  .ask-ai .ask-ai-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .ask-ai ul{right:0;bottom:48px;min-width:200px}
+}

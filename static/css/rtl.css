@@ -1,0 +1,72 @@
+/* Right-to-left layout (Arabic). Only loaded when the page language reads right to left, so nothing changes for
+   the other languages. The browser already mirrors text, flex rows and grids when <html dir="rtl">; this file
+   moves the fixed pieces (sidebar, top bar, footer, page margins) and the left/right helper classes. */
+html[dir="rtl"] body { text-align: right; }
+
+/* Sidebar on the right */
+html[dir="rtl"] .main-sidebar {
+    left: auto; right: 0;
+    border-right: 0; border-left: 1px solid var(--sidebar-border);
+    transition: width var(--speed) var(--ease), right var(--speed) var(--ease);
+}
+html[dir="rtl"] .navbar-pro { margin-left: 0; margin-right: var(--sidebar-width); }
+html[dir="rtl"] body.sidebar-collapse .navbar-pro { margin-left: 0; margin-right: var(--sidebar-mini); }
+html[dir="rtl"] .main-footer { margin-left: 0; margin-right: var(--sidebar-width); }
+html[dir="rtl"] body.sidebar-collapse .main-footer { margin-left: 0; margin-right: var(--sidebar-mini); }
+html[dir="rtl"] .content-wrapper { margin-left: 0; margin-right: var(--sidebar-width); }
+html[dir="rtl"] body.sidebar-collapse .content-wrapper { margin-left: 0; margin-right: var(--sidebar-mini); }
+html[dir="rtl"] .db-force-wrap { margin-left: 0 !important; margin-right: var(--sidebar-width, 280px) !important; }
+html[dir="rtl"] body.sidebar-collapse .db-force-wrap { margin-left: 0 !important; margin-right: var(--sidebar-mini, 70px) !important; }
+html[dir="rtl"] body > .wrapper > div:not(.main-sidebar):not(.navbar-pro):not(.sidebar-overlay):not(.main-footer):not(#sidebarOverlay):not(.db-force-wrap):not(:where(.modal, .offcanvas, .modal-backdrop, .offcanvas-backdrop)),
+html[dir="rtl"] body > .wrapper > .content-wrapper {
+    margin-left: 0 !important; margin-right: 280px !important;
+}
+@media (min-width: 992px) {
+    html[dir="rtl"] body.sidebar-collapse > .wrapper > div:not(.main-sidebar):not(.navbar-pro):not(.sidebar-overlay):not(.main-footer):not(#sidebarOverlay):not(.db-force-wrap):not(:where(.modal, .offcanvas, .modal-backdrop, .offcanvas-backdrop)),
+    html[dir="rtl"] body.sidebar-collapse > .wrapper > .content-wrapper {
+        margin-left: 0 !important; margin-right: var(--sidebar-mini, 70px) !important;
+    }
+}
+@media (max-width: 991px) {
+    html[dir="rtl"] .main-sidebar { left: auto; right: -280px; }
+    html[dir="rtl"] body.sidebar-open .main-sidebar { right: 0; left: auto; }
+    html[dir="rtl"] .navbar-pro,
+    html[dir="rtl"] .main-footer,
+    html[dir="rtl"] .content-wrapper,
+    html[dir="rtl"] .db-force-wrap,
+    html[dir="rtl"] body > .wrapper > div:not(.main-sidebar):not(.navbar-pro):not(.sidebar-overlay):not(.main-footer):not(#sidebarOverlay):not(.db-force-wrap):not(:where(.modal, .offcanvas, .modal-backdrop, .offcanvas-backdrop)),
+    html[dir="rtl"] body > .wrapper > .content-wrapper { margin-left: 0 !important; margin-right: 0 !important; }
+}
+
+/* Text that was pinned left in the stylesheets */
+html[dir="rtl"] .profile-text,
+html[dir="rtl"] .sidebar-menu a,
+html[dir="rtl"] .nav-link { text-align: right; }
+
+/* Bootstrap's left/right helpers, mirrored */
+html[dir="rtl"] .text-start { text-align: right !important; }
+html[dir="rtl"] .text-end { text-align: left !important; }
+html[dir="rtl"] .float-start { float: right !important; }
+html[dir="rtl"] .float-end { float: left !important; }
+html[dir="rtl"] .ms-auto { margin-left: 0 !important; margin-right: auto !important; }
+html[dir="rtl"] .me-auto { margin-right: 0 !important; margin-left: auto !important; }
+html[dir="rtl"] .ms-1 { margin-left: 0 !important; margin-right: .25rem !important; }
+html[dir="rtl"] .ms-2 { margin-left: 0 !important; margin-right: .5rem !important; }
+html[dir="rtl"] .ms-3 { margin-left: 0 !important; margin-right: 1rem !important; }
+html[dir="rtl"] .ms-4 { margin-left: 0 !important; margin-right: 1.5rem !important; }
+html[dir="rtl"] .me-1 { margin-right: 0 !important; margin-left: .25rem !important; }
+html[dir="rtl"] .me-2 { margin-right: 0 !important; margin-left: .5rem !important; }
+html[dir="rtl"] .me-3 { margin-right: 0 !important; margin-left: 1rem !important; }
+html[dir="rtl"] .me-4 { margin-right: 0 !important; margin-left: 1.5rem !important; }
+html[dir="rtl"] .ps-2 { padding-left: 0 !important; padding-right: .5rem !important; }
+html[dir="rtl"] .ps-3 { padding-left: 0 !important; padding-right: 1rem !important; }
+html[dir="rtl"] .pe-2 { padding-right: 0 !important; padding-left: .5rem !important; }
+html[dir="rtl"] .pe-3 { padding-right: 0 !important; padding-left: 1rem !important; }
+html[dir="rtl"] .dropdown-menu-end[data-bs-popper] { right: auto; left: 0; }
+html[dir="rtl"] .dropdown-menu-start[data-bs-popper] { left: auto; right: 0; }
+html[dir="rtl"] .btn-close { margin: 0; }
+
+/* Prices, codes, phone numbers, e-mail addresses and the language names keep reading left to right */
+html[dir="rtl"] input[type="email"], html[dir="rtl"] input[type="tel"], html[dir="rtl"] input[type="number"],
+html[dir="rtl"] input[type="url"], html[dir="rtl"] input[type="password"] { direction: ltr; text-align: right; }
+html[dir="rtl"] .ui-lang-select { direction: rtl; }

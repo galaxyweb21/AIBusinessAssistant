@@ -1,0 +1,51 @@
+{% extends 'base/base.html' %}
+{% block title %}Sales Summary &amp; Tax · {{ business.name }}{% endblock %}
+{% block main_content %}
+<div style="margin-left: 280px; padding: 100px 24px 40px 24px; min-height: 100vh; background-color: var(--bg-main, #f8fafc);">
+    <div class="mb-3">
+        <h1 style="font-size: 24px; font-weight: 800; color: var(--text-main, #0f172a); margin: 0;">Sales Summary &amp; Tax</h1>
+        <p style="margin: 5px 0 0; color: var(--text-muted, #64748b); font-size: 14px;">Takings by tax, payment method and category for any period. Figures are after refunds; pro-forma invoices are not included.</p>
+    </div>
+    <form method="get" class="row g-2 align-items-end mb-3">
+        <div class="col-6 col-md-3"><label class="form-label" for="rFrom">From</label><input class="form-control" type="date" id="rFrom" name="from" value="{{ first|date:'Y-m-d' }}"></div>
+        <div class="col-6 col-md-3"><label class="form-label" for="rTo">To</label><input class="form-control" type="date" id="rTo" name="to" value="{{ last|date:'Y-m-d' }}"></div>
+        <div class="col-6 col-md-2 d-grid"><button class="btn btn-primary" type="submit">Show</button></div>
+        <div class="col-6 col-md-2 d-grid"><a class="btn btn-outline-secondary" href="{% url 'sales_summary_csv' %}?from={{ first|date:'Y-m-d' }}&to={{ last|date:'Y-m-d' }}"><i class="fas fa-file-csv me-1"></i> CSV</a></div>
+    </form>
+    <div class="row g-3 mb-3 kpi-row">
+        <div class="col-6 col-lg-2"><div class="card border-0 shadow-sm p-3" style="border-radius: 14px;"><div class="text-muted" style="font-size: 12px;">Sales</div><div style="font-size: 20px; font-weight: 800;">{{ totals.sales }}</div></div></div>
+        <div class="col-6 col-lg-2"><div class="card border-0 shadow-sm p-3" style="border-radius: 14px;"><div class="text-muted" style="font-size: 12px;">Subtotal</div><div style="font-size: 20px; font-weight: 800;">{{ totals.subtotal|floatformat:2 }}</div></div></div>
+        <div class="col-6 col-lg-2"><div class="card border-0 shadow-sm p-3" style="border-radius: 14px;"><div class="text-muted" style="font-size: 12px;">Discounts</div><div style="font-size: 20px; font-weight: 800;">{{ totals.discount|floatformat:2 }}</div></div></div>
+        <div class="col-6 col-lg-2"><div class="card border-0 shadow-sm p-3" style="border-radius: 14px;"><div class="text-muted" style="font-size: 12px;">Tax collected</div><div style="font-size: 20px; font-weight: 800;">{{ totals.tax|floatformat:2 }}</div></div></div>
+        <div class="col-6 col-lg-2"><div class="card border-0 shadow-sm p-3" style="border-radius: 14px;"><div class="text-muted" style="font-size: 12px;">Total takings</div><div style="font-size: 20px; font-weight: 800;">{{ totals.total|floatformat:2 }}</div></div></div>
+        <div class="col-6 col-lg-2"><div class="card border-0 shadow-sm p-3" style="border-radius: 14px;"><div class="text-muted" style="font-size: 12px;">Profit</div><div style="font-size: 20px; font-weight: 800;">{{ totals.profit|floatformat:2 }}</div></div></div>
+    </div>
+    <div class="row g-3 mb-3 kpi-row">
+        <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm p-3" style="border-radius: 14px;"><div class="text-muted" style="font-size: 12px;">Gross profit</div><div style="font-size: 20px; font-weight: 800;">{{ totals.profit|floatformat:2 }}</div></div></div>
+        <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm p-3" style="border-radius: 14px;"><div class="text-muted" style="font-size: 12px;">Expenses</div><div style="font-size: 20px; font-weight: 800;">{{ totals.expenses|floatformat:2 }}</div></div></div>
+        <div class="col-12 col-lg-3"><div class="card border-0 shadow-sm p-3" style="border-radius: 14px;"><div class="text-muted" style="font-size: 12px;">Net profit</div><div style="font-size: 20px; font-weight: 800; color: {% if totals.net_profit < 0 %}#dc2626{% else %}#059669{% endif %};">{{ totals.net_profit|floatformat:2 }}</div></div></div>
+    </div>
+    <div class="row g-3">
+        <div class="col-12 col-xl-6"><div class="card border-0 shadow-sm" style="border-radius: 16px;"><div class="card-body"><h2 style="font-size: 16px; font-weight: 700;">Tax</h2>
+            <div class="table-responsive"><table class="table mb-0 mobile-cards"><thead><tr><th>Tax</th><th class="text-end">Sales</th><th class="text-end">Taxable amount</th><th class="text-end">Tax collected</th></tr></thead><tbody>
+            {% for r in by_tax %}<tr><td>{{ r.name }}</td><td class="text-end">{{ r.sales }}</td><td class="text-end">{{ r.base|floatformat:2 }}</td><td class="text-end">{{ r.tax|floatformat:2 }}</td></tr>{% empty %}<tr><td colspan="4" class="text-muted">No sales in this period.</td></tr>{% endfor %}
+            </tbody></table></div></div></div></div>
+        <div class="col-12 col-xl-6"><div class="card border-0 shadow-sm" style="border-radius: 16px;"><div class="card-body"><h2 style="font-size: 16px; font-weight: 700;">Payment methods</h2>
+            <div class="table-responsive"><table class="table mb-0 mobile-cards"><thead><tr><th>Method</th><th class="text-end">Sales</th><th class="text-end">Total</th></tr></thead><tbody>
+            {% for r in by_method %}<tr><td>{{ r.name }}</td><td class="text-end">{{ r.sales }}</td><td class="text-end">{{ r.total|floatformat:2 }}</td></tr>{% empty %}<tr><td colspan="3" class="text-muted">No sales in this period.</td></tr>{% endfor %}
+            </tbody></table></div></div></div></div>
+        <div class="col-12 col-xl-6"><div class="card border-0 shadow-sm" style="border-radius: 16px;"><div class="card-body"><h2 style="font-size: 16px; font-weight: 700;">Categories</h2>
+            <div class="table-responsive"><table class="table mb-0 mobile-cards"><thead><tr><th>Category</th><th class="text-end">Units</th><th class="text-end">Revenue</th><th class="text-end">Profit</th></tr></thead><tbody>
+            {% for r in by_category %}<tr><td>{{ r.name }}</td><td class="text-end">{{ r.units }}</td><td class="text-end">{{ r.revenue|floatformat:2 }}</td><td class="text-end">{{ r.profit|floatformat:2 }}</td></tr>{% empty %}<tr><td colspan="4" class="text-muted">No sales in this period.</td></tr>{% endfor %}
+            </tbody></table></div></div></div></div>
+        <div class="col-12 col-xl-6"><div class="card border-0 shadow-sm" style="border-radius: 16px;"><div class="card-body"><h2 style="font-size: 16px; font-weight: 700;">Expenses</h2>
+            <div class="table-responsive"><table class="table mb-0 mobile-cards"><thead><tr><th>Category</th><th class="text-end">Amount</th></tr></thead><tbody>
+            {% for r in by_expense %}<tr><td>{{ r.name }}</td><td class="text-end">{{ r.amount|floatformat:2 }}</td></tr>{% empty %}<tr><td colspan="2" class="text-muted">No expenses in this period.</td></tr>{% endfor %}
+            </tbody></table></div></div></div></div>
+        <div class="col-12 col-xl-6"><div class="card border-0 shadow-sm" style="border-radius: 16px;"><div class="card-body"><h2 style="font-size: 16px; font-weight: 700;">Day by day</h2>
+            <div class="table-responsive"><table class="table mb-0 mobile-cards"><thead><tr><th>Day</th><th class="text-end">Sales</th><th class="text-end">Total</th></tr></thead><tbody>
+            {% for r in by_day %}<tr><td>{{ r.day|date:"D d M Y" }}</td><td class="text-end">{{ r.sales }}</td><td class="text-end">{{ r.total|floatformat:2 }}</td></tr>{% empty %}<tr><td colspan="3" class="text-muted">No sales in this period.</td></tr>{% endfor %}
+            </tbody></table></div></div></div></div>
+    </div>
+</div>
+{% endblock %}

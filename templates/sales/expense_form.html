@@ -1,0 +1,36 @@
+{% extends 'base/base.html' %}
+{% block title %}{{ title }} · {{ business.name }}{% endblock %}
+{% block main_content %}
+<div style="margin-left: 280px; padding: 100px 24px 40px 24px; min-height: 100vh; background-color: var(--bg-main, #f8fafc);">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <h1 style="font-size: 24px; font-weight: 800; color: var(--text-main, #0f172a); margin: 0;">{{ title }}</h1>
+            <p style="margin: 5px 0 0; color: var(--text-muted, #64748b); font-size: 14px;">Record money the business spent that is not stock.</p>
+        </div>
+        <a href="{% url 'expense_list' %}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left"></i> Back to Expenses</a>
+    </div>
+    {% include 'partials/_alerts.html' %}
+    <div class="row"><div class="col-lg-8"><div class="card border-0 shadow-sm" style="border-radius: 16px; background: var(--bg-card, #fff);"><div class="card-body p-4">
+        <form method="post">{% csrf_token %}
+            {{ form.non_field_errors }}
+            <div class="mb-3"><label class="form-label fw-bold" for="id_description">Description</label>{{ form.description }}{{ form.description.errors }}</div>
+            <div class="row g-3 mb-3">
+                <div class="col-md-6"><label class="form-label fw-bold" for="id_amount">Amount</label>{{ form.amount }}{{ form.amount.errors }}</div>
+                <div class="col-md-6"><label class="form-label fw-bold" for="id_date">Date</label>{{ form.date }}{{ form.date.errors }}</div>
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-md-6"><label class="form-label fw-bold" for="id_category">Category</label>{{ form.category }}{{ form.category.errors }}</div>
+                <div class="col-md-6"><label class="form-label fw-bold" for="id_new_category">New category</label>{{ form.new_category }}</div>
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-md-6"><label class="form-label fw-bold" for="id_payment_method">Paid by</label>{{ form.payment_method }}{{ form.payment_method.errors }}</div>
+                <div class="col-md-6"><label class="form-label fw-bold" for="id_reference">Reference</label>{{ form.reference }}</div>
+            </div>
+            <div class="form-check form-switch mb-1">{{ form.from_till }}<label class="form-check-label fw-bold" for="id_from_till">Paid in cash from the till</label></div>
+            <div class="form-text mb-3">Tick this when the cash came out of the till drawer, so closing the till expects that much less cash.{{ form.from_till.errors }}</div>
+            <div class="mb-4"><label class="form-label fw-bold" for="id_note">Note</label>{{ form.note }}</div>
+            <button type="submit" class="btn btn-primary w-100"><i class="fas fa-save me-2"></i> Save expense</button>
+        </form>
+    </div></div></div></div>
+</div>
+{% endblock %}

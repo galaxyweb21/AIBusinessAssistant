@@ -1,0 +1,19 @@
+/* Staff role badges: one calm colour per role, readable on the light and the dark theme (>= 4.5:1).
+   Roles are not warnings, so none of them uses red or amber; each also has a dot so colour is not the only cue. */
+.role-badge {
+    --rb-bg: #f1f5f9; --rb-fg: #334155; --rb-border: #cbd5e1; --rb-dot: #64748b;
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    padding: 4px 10px; border-radius: 999px; border: 1px solid var(--rb-border);
+    background: var(--rb-bg); color: var(--rb-fg); font-size: 12px; font-weight: 700; line-height: 1.2;
+}
+.role-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--rb-dot); flex: none; }
+.role-badge.role-admin    { --rb-bg: #ede9fe; --rb-fg: #5b21b6; --rb-border: #c4b5fd; --rb-dot: #7c3aed; }
+.role-badge.role-manager  { --rb-bg: #dbeafe; --rb-fg: #1e40af; --rb-border: #93c5fd; --rb-dot: #2563eb; }
+.role-badge.role-sales    { --rb-bg: #dcfce7; --rb-fg: #166534; --rb-border: #86efac; --rb-dot: #16a34a; }
+.role-badge.role-cashier  { --rb-bg: #cffafe; --rb-fg: #155e75; --rb-border: #67e8f9; --rb-dot: #0891b2; }
+
+html.dark-mode .role-badge, body.dark-mode .role-badge { --rb-bg: #1e293b; --rb-fg: #cbd5e1; --rb-border: #475569; --rb-dot: #94a3b8; }
+html.dark-mode .role-badge.role-admin,   body.dark-mode .role-badge.role-admin   { --rb-bg: #2e2557; --rb-fg: #ddd6fe; --rb-border: #6d5bd0; --rb-dot: #a78bfa; }
+html.dark-mode .role-badge.role-manager, body.dark-mode .role-badge.role-manager { --rb-bg: #172f57; --rb-fg: #bfdbfe; --rb-border: #3b6fc4; --rb-dot: #60a5fa; }
+html.dark-mode .role-badge.role-sales,   body.dark-mode .role-badge.role-sales   { --rb-bg: #13392a; --rb-fg: #bbf7d0; --rb-border: #2f8f5b; --rb-dot: #4ade80; }
+html.dark-mode .role-badge.role-cashier, body.dark-mode .role-badge.role-cashier { --rb-bg: #123b45; --rb-fg: #a5f3fc; --rb-border: #1f8fa6; --rb-dot: #22d3ee; }

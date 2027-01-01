@@ -1,0 +1,74 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{{ take.reference }} · Stock Take{% endblock %}
+
+{% block main_content %}
+<div style="margin-left: 280px; padding: 100px 24px 110px 24px; min-height: 100vh; background-color: var(--bg-main, #f8fafc);">
+
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
+        <div>
+            <h1 style="font-size: 24px; font-weight: 800; color: var(--text-main, #0f172a); margin: 0;">{{ take.reference }}</h1>
+            <p style="margin: 5px 0 0; color: var(--text-muted, #64748b); font-size: 14px;">
+                {% if take.category %}{{ take.category.name }}{% else %}All products{% endif %}{% if take.notes %} &middot; {{ take.notes }}{% endif %}
+                &middot; <span id="stCounted">{{ counted }}</span> of {{ total }} counted
+            </p>
+        </div>
+        <a href="{% url 'stocktake_list' %}" class="btn btn-outline-secondary">All stock takes</a>
+    </div>
+
+    {% include 'partials/_alerts.html' %}
+
+    <div class="card border-0 shadow-sm mb-3" style="border-radius: 16px; background: var(--bg-card, #fff);">
+        <div class="card-body d-flex flex-wrap gap-2 align-items-center">
+            <input type="search" id="stSearch" class="form-control" style="max-width: 360px;" placeholder="Search or scan a barcode, then press Enter" aria-label="Search products" autocomplete="off">
+            <div class="form-check ms-2">
+                <input class="form-check-input" type="checkbox" id="stOnlyUncounted">
+                <label class="form-check-label" for="stOnlyUncounted">Only not yet counted</label>
+            </div>
+            <span class="ms-auto text-muted" style="font-size: 13px;">Leave a box empty to skip that product.</span>
+        </div>
+    </div>
+
+    <form method="post" id="stForm">
+        {% csrf_token %}
+        <div class="card border-0 shadow-sm" style="border-radius: 16px; background: var(--bg-card, #fff);">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 mobile-cards" id="stTable">
+                    <thead class="bg-light">
+                        <tr><th class="ps-4">Product</th><th>Code</th><th class="text-end">System says</th><th style="width: 150px;">You counted</th><th class="text-end pe-4">Difference</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for l in lines %}
+                        <tr data-search="{{ l.product.product_name|lower }} {{ l.product.sku|lower }} {{ l.product.barcode|default:''|lower }}">
+                            <td class="ps-4"><strong>{{ l.product.product_name }}</strong></td>
+                            <td class="text-muted">{{ l.product.barcode|default:l.product.sku }}</td>
+                            <td class="text-end" data-expected="{{ l.expected }}">{{ l.expected }}</td>
+                            <td><input type="number" min="0" step="1" inputmode="numeric" class="form-control st-input" name="count_{{ l.pk }}"
+                                       value="{% if l.typed is not None and l.typed %}{{ l.typed }}{% elif l.counted is not None %}{{ l.counted }}{% endif %}"
+                                       aria-label="Counted quantity of {{ l.product.product_name }}"></td>
+                            <td class="text-end pe-4"><span class="st-diff text-muted">-</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="st-actions">
+            <button type="submit" name="action" value="save" class="btn btn-outline-primary"><i class="fas fa-save me-1"></i> Save progress</button>
+            <button type="submit" name="action" value="review" class="btn btn-primary"><i class="fas fa-clipboard-check me-1"></i> Review differences</button>
+        </div>
+    </form>
+
+    <form method="post" action="{% url 'stocktake_cancel' take.pk %}" class="mt-3" data-confirm="Cancel this stock take? No stock will be changed.">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-link text-danger p-0">Cancel this stock take</button>
+    </form>
+</div>
+<style nonce="{{ csp_nonce }}">
+    .st-actions { position: sticky; bottom: 0; display: flex; gap: 10px; justify-content: flex-end; padding: 12px 0; margin-top: 12px; background: var(--bg-main, #f8fafc); }
+    .st-diff.pos { color: #16a34a; font-weight: 700; } .st-diff.neg { color: #dc2626; font-weight: 700; }
+    @media (max-width: 991px) { .st-actions { justify-content: stretch; } .st-actions .btn { flex: 1; } }
+</style>
+<script src="{% static 'js/stocktake.js' %}?v=1" defer></script>
+{% endblock %}

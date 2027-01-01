@@ -1,0 +1,22 @@
+{% extends "accounts/twofactor_base.html" %}
+{% block title %}Set up two-factor sign-in{% endblock %}
+{% block body %}
+<div class="auth-icon"><i class="fas fa-mobile-alt"></i></div>
+<div class="auth-title">Set up two-factor</div>
+<div class="auth-subtitle">Protect your account with a code from your phone</div>
+{% if required %}<div class="alert-warn">Your role needs two-factor sign-in. Finish this step to continue to the app.</div>{% endif %}
+<p class="note"><b>1.</b> Install an authenticator app (Google Authenticator, Microsoft Authenticator, Authy&hellip;).<br>
+<b>2.</b> Scan this code, or type the key into the app.<br><b>3.</b> Enter the 6-digit code it shows.</p>
+{% if qr %}<div class="qr">{{ qr|safe }}</div>{% endif %}
+<div class="key" aria-label="Setup key">{{ secret }}</div>
+{% if error %}<div class="alert-danger">{{ error }}</div>{% endif %}
+<form method="post" autocomplete="off">
+    {% csrf_token %}
+    <div class="form-group">
+        <label for="code">6-digit code</label>
+        <input id="code" name="code" class="form-control code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required>
+    </div>
+    <button type="submit" class="btn-auth"><i class="fas fa-check"></i> Turn on</button>
+</form>
+<div class="auth-footer"><a href="{% url 'index' %}">Not now</a></div>
+{% endblock %}

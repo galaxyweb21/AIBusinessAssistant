@@ -1,0 +1,68 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{{ take.reference }} · Stock Take{% endblock %}
+
+{% block main_content %}
+<div style="margin-left: 280px; padding: 100px 24px 40px 24px; min-height: 100vh; background-color: var(--bg-main, #f8fafc);">
+
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
+        <div>
+            <h1 style="font-size: 24px; font-weight: 800; color: var(--text-main, #0f172a); margin: 0;">{{ take.reference }}
+                {% if take.status == 'completed' %}<span class="badge bg-success align-middle" style="font-size: 12px;">Completed</span>
+                {% elif take.status == 'cancelled' %}<span class="badge bg-secondary align-middle" style="font-size: 12px;">Cancelled</span>
+                {% else %}<span class="badge bg-warning align-middle" style="font-size: 12px;">Review</span>{% endif %}</h1>
+            <p style="margin: 5px 0 0; color: var(--text-muted, #64748b); font-size: 14px;">
+                {% if take.category %}{{ take.category.name }}{% else %}All products{% endif %}
+                {% if take.completed_at %}&middot; completed {{ take.completed_at|date:"d M Y H:i" }} by {{ take.completed_by.username|default:"-" }}{% endif %}
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'stocktake_csv' take.pk %}" class="btn btn-outline-secondary"><i class="fas fa-file-csv me-1"></i> CSV</a>
+            {% if take.status == 'counting' %}<a href="{% url 'stocktake_count' take.pk %}" class="btn btn-outline-primary">Back to counting</a>{% endif %}
+            <a href="{% url 'stocktake_list' %}" class="btn btn-outline-secondary">All stock takes</a>
+        </div>
+    </div>
+
+    {% include 'partials/_alerts.html' %}
+
+    <div class="row g-3 mb-3 kpi-row">
+        <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm p-3" style="border-radius: 14px; background: var(--bg-card, #fff);"><div class="text-muted" style="font-size: 12px;">Matched the system</div><div style="font-size: 22px; font-weight: 800;">{{ matching }}</div></div></div>
+        <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm p-3" style="border-radius: 14px; background: var(--bg-card, #fff);"><div class="text-muted" style="font-size: 12px;">Short (missing)</div><div style="font-size: 22px; font-weight: 800; color: #dc2626;">{{ units_short }} <span style="font-size: 13px;">units &middot; {{ value_short|floatformat:2 }}</span></div></div></div>
+        <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm p-3" style="border-radius: 14px; background: var(--bg-card, #fff);"><div class="text-muted" style="font-size: 12px;">Over (extra)</div><div style="font-size: 22px; font-weight: 800; color: #16a34a;">{{ units_over }} <span style="font-size: 13px;">units &middot; {{ value_over|floatformat:2 }}</span></div></div></div>
+        <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm p-3" style="border-radius: 14px; background: var(--bg-card, #fff);"><div class="text-muted" style="font-size: 12px;">Not counted</div><div style="font-size: 22px; font-weight: 800;">{{ uncounted }}</div></div></div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-3" style="border-radius: 16px; background: var(--bg-card, #fff);">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 mobile-cards">
+                <thead class="bg-light">
+                    <tr><th class="ps-4">Product</th><th class="text-end">System said</th><th class="text-end">Counted</th><th class="text-end">Difference</th><th class="text-end pe-4">Value</th></tr>
+                </thead>
+                <tbody>
+                    {% for l in diffs %}
+                    <tr>
+                        <td class="ps-4"><strong>{{ l.product.product_name }}</strong>
+                            {% if l.stock_after is not None and l.stock_before != l.expected %}<div class="text-muted" style="font-size: 12px;">Stock was {{ l.stock_before }} when applied (sales during the count were kept) &rarr; now {{ l.stock_after }}</div>{% endif %}</td>
+                        <td class="text-end">{{ l.expected }}</td>
+                        <td class="text-end">{{ l.counted }}</td>
+                        <td class="text-end"><strong style="color: {% if l.variance < 0 %}#dc2626{% else %}#16a34a{% endif %};">{{ l.variance|stringformat:"+d" }}</strong></td>
+                        <td class="text-end pe-4 text-muted">{{ l.variance_value|floatformat:2 }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="text-center text-muted py-5">{% if take.status == 'cancelled' %}Cancelled: nothing was changed.{% else %}Everything counted matches the system.{% endif %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% if take.status == 'counting' %}
+    <form method="post" data-confirm="Apply these changes to your stock? This cannot be undone (you could run another stock take to correct it).">
+        {% csrf_token %}
+        <div class="alert alert-warning">Applying will change stock for <strong>{{ diffs|length }}</strong> product{{ diffs|length|pluralize }} (net value {{ net_value|floatformat:2 }}) and record each change in the stock history and the activity log. {% if uncounted %}The {{ uncounted }} product{{ uncounted|pluralize }} you did not count will not be touched.{% endif %}</div>
+        <button type="submit" class="btn btn-success btn-lg"><i class="fas fa-check me-1"></i> Apply these changes</button>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}

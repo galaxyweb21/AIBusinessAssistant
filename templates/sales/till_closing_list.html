@@ -1,0 +1,33 @@
+{% extends 'base/base.html' %}
+{% block title %}Till Closings · {{ business.name }}{% endblock %}
+{% block main_content %}
+<div style="margin-left: 280px; padding: 100px 24px 40px 24px; min-height: 100vh; background-color: var(--bg-main, #f8fafc);">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
+        <div>
+            <h1 style="font-size: 24px; font-weight: 800; color: var(--text-main, #0f172a); margin: 0;">Till Closings</h1>
+            <p style="margin: 5px 0 0; color: var(--text-muted, #64748b); font-size: 14px;">Every end-of-day close, with what was expected, counted and the difference.</p>
+        </div>
+        <a href="{% url 'till_close' %}" class="btn btn-primary">Close the till</a>
+    </div>
+    <div class="card border-0 shadow-sm" style="border-radius: 16px; background: var(--bg-card, #fff);">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 mobile-cards">
+                <thead class="bg-light"><tr><th class="ps-4">Reference</th><th>Closed</th><th>By</th><th class="text-end">Expected</th><th class="text-end">Counted</th><th class="text-end pe-4">Difference</th></tr></thead>
+                <tbody>
+                    {% for c in page %}
+                    <tr>
+                        <td class="ps-4"><a href="{% url 'till_closing_detail' c.pk %}"><strong>{{ c.reference }}</strong></a></td>
+                        <td class="text-muted">{{ c.closed_at|date:"d M Y H:i" }}</td>
+                        <td class="text-muted">{{ c.closed_by.username|default:"-" }}</td>
+                        <td class="text-end">{{ c.total_expected|floatformat:2 }}</td>
+                        <td class="text-end">{{ c.total_counted|floatformat:2 }}</td>
+                        <td class="text-end pe-4" style="font-weight: 700; color: {% if c.total_difference < 0 %}#dc2626{% elif c.total_difference > 0 %}#0284c7{% else %}#16a34a{% endif %};">{{ c.total_difference|floatformat:2 }}</td>
+                    </tr>
+                    {% empty %}<tr><td colspan="6" class="text-center text-muted py-4">No closings yet.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% if page.has_other_pages %}<div class="d-flex gap-2 mt-3">{% if page.has_previous %}<a class="btn btn-outline-secondary" href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}{% if page.has_next %}<a class="btn btn-outline-secondary" href="?page={{ page.next_page_number }}">Next</a>{% endif %}</div>{% endif %}
+</div>
+{% endblock %}

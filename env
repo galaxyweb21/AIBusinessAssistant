@@ -1,0 +1,12 @@
+# LOCAL DEVELOPMENT .env  (python manage.py runserver, http://127.0.0.1:8000)
+# Never use this file in production, and never commit it.
+SECRET_KEY=bZ6TtxYAuTZoJtdYYKs3lK_E6ahIkV3Dmev1Leo1yIdpD3o3TufHLSoOaOmym4qzw5QKb9XQNtNIrVYLKOOtgQ
+DEBUG=True
+ALLOWED_HOSTS=127.0.0.1,localhost
+# Blank DATABASE_URL = local SQLite file (db.sqlite3)
+DATABASE_URL=
+RBAC_MODE=audit
+CSP_MODE=report-only
+BACKUP_AUTO=False
+# Optional: your own Groq key to use the AI assistant locally
+GROQ_API_KEY=

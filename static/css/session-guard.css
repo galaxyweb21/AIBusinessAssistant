@@ -1,0 +1,12 @@
+/* "Still there?" warning shown shortly before the idle sign-out */
+.session-guard { position: fixed; inset: 0; z-index: 2147483000; display: none; align-items: center; justify-content: center;
+    background: rgba(2, 6, 23, .62); padding: 16px; }
+.session-guard.is-open { display: flex; }
+.session-guard__box { width: min(420px, 100%); background: var(--bg-card, #fff); color: var(--text-main, #0f172a);
+    border: 1px solid rgba(148, 163, 184, .3); border-radius: 18px; padding: 24px; box-shadow: 0 24px 60px rgba(0, 0, 0, .35); text-align: center; }
+.session-guard__box h2 { font-size: 18px; font-weight: 700; margin: 0 0 8px; }
+.session-guard__box p { font-size: 14px; margin: 0 0 18px; color: var(--text-muted, #64748b); }
+.session-guard__box strong { color: var(--text-main, #0f172a); font-variant-numeric: tabular-nums; }
+.session-guard__stay { border: 0; border-radius: 12px; padding: 12px 22px; font-weight: 700; font-size: 15px; cursor: pointer;
+    color: #fff; background: linear-gradient(135deg, #4f46e5, #7c3aed); min-height: 44px; }
+.session-guard__stay:focus-visible { outline: 3px solid #a5b4fc; outline-offset: 2px; }

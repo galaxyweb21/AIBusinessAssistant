@@ -1,0 +1,67 @@
+{% extends 'base/base.html' %}
+{% block title %}{{ customer.full_name }} · Statement{% endblock %}
+{% block main_content %}
+<div style="margin-left: 280px; padding: 100px 24px 40px 24px; min-height: 100vh; background-color: var(--bg-main, #f8fafc);">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+        <div>
+            <h1 style="font-size: 24px; font-weight: 800; color: var(--text-main, #0f172a); margin: 0;">{{ customer.full_name }}</h1>
+            <p style="margin: 5px 0 0; color: var(--text-muted, #64748b); font-size: 14px;">{{ customer.phone|default:"" }}{% if customer.phone and customer.email %} · {% endif %}{{ customer.email|default:"" }}</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            {% if balance > 0 %}
+            {% if sms %}<a class="btn btn-outline-secondary" href="{{ sms }}"><i class="fas fa-comment-sms" aria-hidden="true"></i> SMS reminder</a>
+            <a class="btn btn-outline-success" href="{{ whatsapp }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp" aria-hidden="true"></i> WhatsApp reminder</a>{% endif %}
+            {% if customer.email %}<form method="post" action="{% url 'debtor_remind' customer.pk %}" class="d-inline">{% csrf_token %}<input type="hidden" name="next" value="statement"><button class="btn btn-outline-primary" type="submit"><i class="fas fa-envelope" aria-hidden="true"></i> Email reminder</button></form>{% endif %}
+            {% endif %}
+            <a href="{% url 'debtors' %}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left"></i> Back to Debtors</a>
+        </div>
+    </div>
+    {% include 'partials/_alerts.html' %}
+    <div class="row g-3 mb-3">
+        <div class="col-12 col-md-4"><div class="card border-0 shadow-sm p-3" style="border-radius: 14px;"><div class="text-muted" style="font-size: 12px;">Owes now</div><div style="font-size: 28px; font-weight: 800;{% if balance > 0 %} color: #dc2626;{% endif %}">{{ balance|floatformat:2 }}</div>{% if balance < 0 %}<small class="text-muted">Paid in advance</small>{% endif %}</div></div>
+        <div class="col-12 col-md-8"><div class="card border-0 shadow-sm p-3" style="border-radius: 14px;">
+            <div class="text-muted mb-1" style="font-size: 12px;">Credit limit</div>
+            {% if can.customer_credit_limit %}
+            <form method="post" action="{% url 'customer_credit_limit' customer.pk %}" class="d-flex gap-2 flex-wrap">{% csrf_token %}
+                <input class="form-control" style="max-width: 200px;" type="number" step="0.01" min="0" name="credit_limit" value="{{ customer.credit_limit|default_if_none:''|stringformat:'s' }}" placeholder="No limit" aria-label="Credit limit">
+                <button class="btn btn-outline-primary" type="submit">Save limit</button>
+            </form>
+            {% else %}<strong>{% if customer.credit_limit is None %}No limit{% else %}{{ customer.credit_limit|floatformat:2 }}{% endif %}</strong>{% endif %}
+            <div class="form-text">The till refuses a sale that would take this customer past the limit. Leave empty for no limit.</div>
+        </div></div>
+    </div>
+    {% if balance > 0 %}
+    <div class="card border-0 shadow-sm mb-3" style="border-radius: 16px;"><div class="card-body">
+        <h2 style="font-size: 16px; font-weight: 700;">Take a payment</h2>
+        <form method="post" action="{% url 'payment_create' customer.pk %}" class="row g-2 align-items-end">{% csrf_token %}
+            <div class="col-6 col-md-3"><label class="form-label" for="payAmount">Amount</label><input class="form-control" id="payAmount" type="number" step="0.01" min="0.01" max="{{ balance|stringformat:'s' }}" name="amount" value="{{ balance|stringformat:'s' }}" required></div>
+            <div class="col-6 col-md-3"><label class="form-label" for="payMethod">Paid by</label><select class="form-select" id="payMethod" name="payment_method">{% for m in methods %}<option value="{{ m }}">{{ m }}</option>{% endfor %}</select></div>
+            <div class="col-6 col-md-3"><label class="form-label" for="payRef">Reference</label><input class="form-control" id="payRef" name="reference" maxlength="80"></div>
+            <div class="col-6 col-md-3 d-grid"><button class="btn btn-success" type="submit">Record payment</button></div>
+        </form>
+    </div></div>
+    {% endif %}
+    <div class="card border-0 shadow-sm" style="border-radius: 16px;"><div class="card-body">
+        <div class="table-responsive"><table class="table align-middle mb-0 mobile-cards">
+            <thead><tr><th>Date</th><th>Details</th><th class="text-end">Owed</th><th class="text-end">Paid</th><th class="text-end">Balance</th><th></th></tr></thead>
+            <tbody>
+            {% for e in entries %}
+            <tr>
+                <td>{{ e.when|date:"d M Y H:i" }}</td>
+                <td>{% if e.kind == "sale" %}Sale {{ e.sale.receipt_number|default:e.sale.pk }} <small class="text-muted">(total {{ e.sale.total|floatformat:2 }}, paid {{ e.sale.amount_paid|floatformat:2 }})</small>{% else %}Payment {{ e.payment.number }} · {{ e.payment.payment_method }}{% if e.payment.reference %} <small class="text-muted">#{{ e.payment.reference }}</small>{% endif %}{% endif %}</td>
+                <td class="text-end">{% if e.debit %}{{ e.debit|floatformat:2 }}{% endif %}</td>
+                <td class="text-end">{% if e.credit %}{{ e.credit|floatformat:2 }}{% endif %}</td>
+                <td class="text-end fw-bold">{{ e.running|floatformat:2 }}</td>
+                <td class="text-end text-nowrap">
+                    {% if e.kind == "payment" %}
+                    <a class="btn btn-sm btn-outline-secondary" href="{% url 'payment_receipt' e.payment.pk %}" target="_blank" rel="noopener" aria-label="Payment receipt" title="Receipt"><i class="fas fa-receipt" aria-hidden="true"></i></a>
+                    {% if can.payment_delete %}<form method="post" action="{% url 'payment_delete' e.payment.pk %}" class="d-inline" data-confirm="Delete this payment? The amount will be owed again.">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Delete payment" title="Delete"><i class="fas fa-trash" aria-hidden="true"></i></button></form>{% endif %}
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}<tr><td colspan="6" class="text-muted">Nothing owed and nothing paid yet.</td></tr>{% endfor %}
+            </tbody>
+        </table></div>
+    </div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "accounts/twofactor_base.html" %}
+{% block title %}Your recovery codes{% endblock %}
+{% block body %}
+<div class="auth-icon"><i class="fas fa-key"></i></div>
+<div class="auth-title">{% if just_enabled %}Two-factor is on{% else %}New recovery codes{% endif %}</div>
+<div class="auth-subtitle">Save these recovery codes now</div>
+<div class="alert-warn">Each code works once if you lose your phone. They are shown <b>only this time</b>. Keep them somewhere safe, not on the same phone.</div>
+<div class="codes">{% for c in codes %}<code>{{ c }}</code>{% endfor %}</div>
+<a class="btn-auth" href="{% url 'index' %}" style="text-decoration:none"><i class="fas fa-check"></i> I've saved them</a>
+{% endblock %}

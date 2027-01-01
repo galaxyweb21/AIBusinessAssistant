@@ -1,0 +1,306 @@
+{% load static %}
+{% if request.user.is_authenticated %}
+
+<link rel="stylesheet" href="{% static 'css/sidebar.css' %}">
+
+<aside class="main-sidebar">
+    <a href="{% url 'index' %}" class="brand-link">
+        <div class="brand-logo"><i class="fas fa-brain"></i></div>
+        <div class="brand-info">
+            <span class="brand-title">Business Assistant</span>
+            <span class="brand-sub">Smart ERP Platform</span>
+        </div>
+    </a>
+
+    <div class="sidebar">
+        <div class="sidebar-profile">
+            <div class="profile-cover"></div>
+            <div class="profile-body">
+                <div class="profile-avatar">
+                    {% if business and business.logo %}
+                        <img src="{{ business.logo.url }}" alt="{{ business.name }}">
+                    {% else %}
+                        {{ business.name|default:"AI"|slice:":2"|upper }}
+                    {% endif %}
+                    <span class="status-dot"></span>
+                </div>
+                <div class="profile-info">
+                    <div class="profile-name">
+                        {% if business %}{{ business.name }}{% else %}{{ request.user.get_full_name|default:request.user.username }}{% endif %}
+                    </div>
+                    <div class="profile-role">
+                        {% if staff %}{{ staff.get_role_type_display|default:staff.role_type }}{% else %}Staff{% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar-search-modern">
+            <div class="search-box" role="search">
+                <i class="fas fa-search" aria-hidden="true"></i>
+                <input id="sidebarSearch" type="search" placeholder="Search navigation..." autocomplete="off" aria-label="Search sidebar navigation">
+                <button class="search-clear" id="sidebarSearchClear" type="button" aria-label="Clear menu search" title="Clear search"><i class="fas fa-times"></i></button>
+                <span class="search-shortcut" aria-hidden="true">/</span>
+            </div>
+        </div>
+
+        <div class="quick-actions">
+            {% if can.inventory %}<a href="{% url 'inventory' %}" title="Add product"><i class="fas fa-plus"></i></a>{% endif %}
+            <a href="{% url 'sales' %}" title="New sale"><i class="fas fa-cash-register"></i></a>
+            <a href="{% url 'customers' %}" title="Customers"><i class="fas fa-user-plus"></i></a>
+            {% if can.create_purchase %}<a href="{% url 'create_purchase' %}" title="New purchase"><i class="fas fa-bolt"></i></a>{% endif %}
+        </div>
+
+        <ul class="sidebar-menu" id="sidebarMenu">
+
+            <!-- Dashboard -->
+            <li>
+                <a href="{% url 'index' %}"
+                   class="nav-link {% if request.resolver_match.url_name == 'index' or request.resolver_match.url_name == 'accounts_index' %}active{% endif %}"
+                   data-title="Dashboard">
+                    <span class="menu-icon"><i class="fas fa-chart-pie"></i></span>
+                    <span class="menu-text">Dashboard</span>
+                </a>
+            </li>
+
+            {% if can.activity_log %}
+            <li>
+                <a href="{% url 'activity_log' %}"
+                   class="nav-link {% if request.resolver_match.url_name == 'activity_log' %}active{% endif %}"
+                   data-title="Activity log">
+                    <span class="menu-icon"><i class="fas fa-clipboard-list"></i></span>
+                    <span class="menu-text">Activity log</span>
+                </a>
+            </li>
+            {% endif %}
+
+            {% if can.email_summaries %}
+            <li>
+                <a href="{% url 'email_summaries' %}"
+                   class="nav-link {% if request.resolver_match.url_name == 'email_summaries' %}active{% endif %}"
+                   data-title="Email summaries">
+                    <span class="menu-icon"><i class="fas fa-envelope-open-text"></i></span>
+                    <span class="menu-text">Email summaries</span>
+                </a>
+            </li>
+            {% endif %}
+
+            {% if can.permissions_check %}
+            <li>
+                <a href="{% url 'permissions_check' %}"
+                   class="nav-link {% if request.resolver_match.url_name == 'permissions_check' %}active{% endif %}"
+                   data-title="Permissions check">
+                    <span class="menu-icon"><i class="fas fa-user-shield"></i></span>
+                    <span class="menu-text">Permissions check</span>
+                </a>
+            </li>
+            {% endif %}
+
+            {% if request.user.is_superuser %}
+            <!-- Backups (platform operators only) -->
+            <li>
+                <a href="{% url 'backup_status' %}"
+                   class="nav-link {% if request.resolver_match.url_name == 'backup_status' %}active{% endif %}"
+                   data-title="Backups">
+                    <span class="menu-icon"><i class="fas fa-database"></i></span>
+                    <span class="menu-text">Backups</span>
+                </a>
+            </li>
+            {% endif %}
+
+            {% if can.staff_list %}
+            <!-- Staff -->
+            <li class="has-submenu {% if request.resolver_match.url_name == 'register_staff' or request.resolver_match.url_name == 'staff_list' or request.resolver_match.url_name == 'update_staff' %}menu-open{% endif %}">
+                <button type="button" class="nav-link" data-toggle-submenu>
+                    <span class="menu-icon"><i class="fas fa-users"></i></span>
+                    <span class="menu-text">Staff</span>
+                    <i class="right fas fa-chevron-right"></i>
+                </button>
+                <ul class="submenu">
+                    {% if can.register_staff %}
+                    <li>
+                        <a href="{% url 'register_staff' %}"
+                           class="nav-link {% if request.resolver_match.url_name == 'register_staff' %}active{% endif %}">
+                            Add Staff
+                        </a>
+                    </li>
+                    {% endif %}
+                    <li>
+                        <a href="{% url 'staff_list' %}"
+                           class="nav-link {% if request.resolver_match.url_name == 'staff_list' or request.resolver_match.url_name == 'update_staff' %}active{% endif %}">
+                            View Staff
+                        </a>
+                    </li>
+                </ul>
+            </li>
+            {% endif %}
+
+            {% if can.supplier_list %}
+            <!-- Suppliers -->
+            <li class="has-submenu {% if request.resolver_match.url_name == 'create_supplier' or request.resolver_match.url_name == 'supplier_list' or request.resolver_match.url_name == 'supplier_detail' or request.resolver_match.url_name == 'supplier_payment_history' %}menu-open{% endif %}">
+                <button type="button" class="nav-link" data-toggle-submenu>
+                    <span class="menu-icon"><i class="fas fa-truck"></i></span>
+                    <span class="menu-text">Suppliers</span>
+                    <i class="right fas fa-chevron-right"></i>
+                </button>
+                <ul class="submenu">
+                    <li><a href="{% url 'create_supplier' %}" class="nav-link {% if request.resolver_match.url_name == 'create_supplier' %}active{% endif %}">Add Supplier</a></li>
+                    <li><a href="{% url 'supplier_list' %}" class="nav-link {% if request.resolver_match.url_name == 'supplier_list' %}active{% endif %}">View Suppliers</a></li>
+                    <li><a href="{% url 'supplier_payment_history' %}" class="nav-link {% if request.resolver_match.url_name == 'supplier_payment_history' %}active{% endif %}">Payment History</a></li>
+                </ul>
+            </li>
+            {% endif %}
+
+            {% if can.purchase_list %}
+            <!-- Purchases -->
+            <li class="has-submenu {% if request.resolver_match.url_name == 'create_purchase' or request.resolver_match.url_name == 'purchase_list' or request.resolver_match.url_name == 'view_purchase' %}menu-open{% endif %}">
+                <button type="button" class="nav-link" data-toggle-submenu>
+                    <span class="menu-icon"><i class="fas fa-shopping-cart"></i></span>
+                    <span class="menu-text">Purchases</span>
+                    <i class="right fas fa-chevron-right"></i>
+                </button>
+                <ul class="submenu">
+                    <li><a href="{% url 'create_purchase' %}" class="nav-link {% if request.resolver_match.url_name == 'create_purchase' %}active{% endif %}">New Purchase</a></li>
+                    <li><a href="{% url 'purchase_list' %}" class="nav-link {% if request.resolver_match.url_name == 'purchase_list' or request.resolver_match.url_name == 'view_purchase' %}active{% endif %}">All Purchases</a></li>
+                </ul>
+            </li>
+            {% endif %}
+
+            <!-- Inventory -->
+            <li class="has-submenu {% if request.resolver_match.url_name == 'category_list' or request.resolver_match.url_name == 'inventory' or request.resolver_match.url_name == 'view_inventory' or request.resolver_match.url_name == 'inventory_history' or request.resolver_match.url_name == 'expiry_dashboard' or request.resolver_match.url_name == 'add_batch' or request.resolver_match.url_name == 'warehouse_list' or request.resolver_match.url_name == 'transfer_list' or request.resolver_match.url_name == 'stocktake_list' or request.resolver_match.url_name == 'stocktake_count' or request.resolver_match.url_name == 'stocktake_review' or request.resolver_match.url_name == 'template_list' or request.resolver_match.url_name == 'product_aliases' or request.resolver_match.url_name == 'select' %}menu-open{% endif %}">
+                <button type="button" class="nav-link" data-toggle-submenu>
+                    <span class="menu-icon"><i class="fas fa-boxes"></i></span>
+                    <span class="menu-text">
+                        Inventory
+                        {% if low_stock_count %}
+                            <span class="menu-badge" data-badge="low_stock_count">{{ low_stock_count|default:"0" }}</span>
+                        {% endif %}
+                    </span>
+                    <i class="right fas fa-chevron-right"></i>
+                </button>
+                <ul class="submenu">
+                    {% if can.category_list %}<li><a href="{% url 'category_list' %}" class="nav-link {% if request.resolver_match.url_name == 'category_list' %}active{% endif %}">Categories</a></li>{% endif %}
+                    {% if can.inventory %}<li><a href="{% url 'inventory' %}" class="nav-link {% if request.resolver_match.url_name == 'inventory' %}active{% endif %}">Add Product</a></li>{% endif %}
+                    <li><a href="{% url 'view_inventory' %}" class="nav-link {% if request.resolver_match.url_name == 'view_inventory' or request.resolver_match.url_name == 'update_inventory' %}active{% endif %}">All Inventory</a></li>
+                    {% if can.inventory_history %}<li><a href="{% url 'inventory_history' %}" class="nav-link {% if request.resolver_match.url_name == 'inventory_history' %}active{% endif %}">History</a></li>{% endif %}
+                    {% if can.expiry_dashboard %}
+                    <li>
+                        <a href="{% url 'expiry_dashboard' %}"
+                           class="nav-link {% if request.resolver_match.url_name == 'expiry_dashboard' or request.resolver_match.url_name == 'add_batch' %}active{% endif %}">
+                            Expiry Management
+                            {% if expiring_batches_count %}
+                                <span class="menu-badge warning" data-badge="expiring_batches_count">{{ expiring_batches_count }}</span>
+                            {% endif %}
+                        </a>
+                    </li>
+                    {% endif %}
+                    {% if can.warehouse_list %}<li><a href="{% url 'warehouse_list' %}" class="nav-link {% if request.resolver_match.url_name == 'warehouse_list' %}active{% endif %}">Warehouses</a></li>{% endif %}
+                    {% if can.transfer_list %}<li><a href="{% url 'transfer_list' %}" class="nav-link {% if request.resolver_match.url_name == 'transfer_list' %}active{% endif %}">Stock Transfers</a></li>{% endif %}
+                    {% if can.stocktake_list %}<li><a href="{% url 'stocktake_list' %}" class="nav-link {% if request.resolver_match.url_name == 'stocktake_list' or request.resolver_match.url_name == 'stocktake_count' or request.resolver_match.url_name == 'stocktake_review' %}active{% endif %}">Stock Take</a></li>{% endif %}
+                    {% if can.select %}<li><a href="{% url 'select' %}" class="nav-link {% if request.resolver_match.url_name == 'select' or request.resolver_match.url_name == 'print' %}active{% endif %}">Print Labels</a></li>{% endif %}
+                    {% if can.product_aliases %}<li><a href="{% url 'product_aliases' %}" class="nav-link {% if request.resolver_match.url_name == 'product_aliases' %}active{% endif %}">Voice Nicknames</a></li>{% endif %}
+                    {% if can.template_list %}<li><a href="{% url 'template_list' %}" class="nav-link {% if request.resolver_match.url_name == 'template_list' or request.resolver_match.url_name == 'template_create' or request.resolver_match.url_name == 'template_edit' %}active{% endif %}">Label Templates</a></li>{% endif %}
+                </ul>
+            </li>
+
+            <!-- Sales -->
+            <li class="has-submenu {% if request.resolver_match.url_name == 'sales' or request.resolver_match.url_name == 'view_sales' or request.resolver_match.url_name == 'till_close' or request.resolver_match.url_name == 'sales_summary' or request.resolver_match.url_name == 'expense_list' or request.resolver_match.url_name == 'expense_create' or request.resolver_match.url_name == 'expense_update' or request.resolver_match.url_name == 'debtors' or request.resolver_match.url_name == 'customer_statement' or request.resolver_match.url_name == 'till_closing_list' or request.resolver_match.url_name == 'till_closing_detail' or request.resolver_match.url_name == 'tax_list' or request.resolver_match.url_name == 'discount_list' %}menu-open{% endif %}">
+                <button type="button" class="nav-link" data-toggle-submenu>
+                    <span class="menu-icon"><i class="fas fa-cash-register"></i></span>
+                    <span class="menu-text">
+                        Sales
+                        {% if pending_sales %}
+                            <span class="menu-badge warning" data-badge="pending_sales">{{ pending_sales|default:"0" }}</span>
+                        {% endif %}
+                    </span>
+                    <i class="right fas fa-chevron-right"></i>
+                </button>
+                <ul class="submenu">
+                    <li><a href="{% url 'sales' %}" class="nav-link {% if request.resolver_match.url_name == 'sales' %}active{% endif %}">New Sale (POS)</a></li>
+                    <li><a href="{% url 'view_sales' %}" class="nav-link {% if request.resolver_match.url_name == 'view_sales' %}active{% endif %}">Sales History</a></li>
+                    {% if can.sales_summary %}<li><a href="{% url 'sales_summary' %}" class="nav-link {% if request.resolver_match.url_name == 'sales_summary' %}active{% endif %}">Sales Summary &amp; Tax</a></li>{% endif %}
+                    {% if can.till_close %}<li><a href="{% url 'till_close' %}" class="nav-link {% if request.resolver_match.url_name == 'till_close' or request.resolver_match.url_name == 'till_closing_detail' %}active{% endif %}">Close the Till</a></li>{% endif %}
+                    {% if can.till_closing_list %}<li><a href="{% url 'till_closing_list' %}" class="nav-link {% if request.resolver_match.url_name == 'till_closing_list' %}active{% endif %}">Till Closings</a></li>{% endif %}
+                    {% if can.debtors %}<li><a href="{% url 'debtors' %}" class="nav-link {% if request.resolver_match.url_name == 'debtors' or request.resolver_match.url_name == 'customer_statement' %}active{% endif %}">Debtors</a></li>{% endif %}
+                    {% if can.expense_list %}<li><a href="{% url 'expense_list' %}" class="nav-link {% if request.resolver_match.url_name == 'expense_list' or request.resolver_match.url_name == 'expense_create' or request.resolver_match.url_name == 'expense_update' %}active{% endif %}">Expenses</a></li>{% endif %}
+                    {% if can.tax_list %}<li><a href="{% url 'tax_list' %}" class="nav-link {% if request.resolver_match.url_name == 'tax_list' %}active{% endif %}">Taxes</a></li>{% endif %}
+                    {% if can.discount_list %}<li><a href="{% url 'discount_list' %}" class="nav-link {% if request.resolver_match.url_name == 'discount_list' %}active{% endif %}">Discounts</a></li>{% endif %}
+                </ul>
+            </li>
+
+            <!-- Customers -->
+            <li>
+                <a href="{% url 'customers' %}"
+                   class="nav-link {% if request.resolver_match.url_name == 'customers' or request.resolver_match.url_name == 'customers_purchase' %}active{% endif %}"
+                   data-title="Customers">
+                    <span class="menu-icon"><i class="fas fa-user-friends"></i></span>
+                    <span class="menu-text">
+                        Customers
+                        {% if customer_count %}
+                            <span class="menu-badge info" data-badge="customer_count">{{ customer_count|default:"0" }}</span>
+                        {% endif %}
+                    </span>
+                </a>
+            </li>
+
+            <li class="modern-header">ACCOUNT</li>
+
+            <li>
+                {% if staff and staff.role_type == 'Admin' %}
+                    <a href="{% url 'business_profile' %}"
+                       class="nav-link {% if request.resolver_match.url_name == 'business_profile' %}active{% endif %}"
+                       data-title="Business Profile">
+                        <span class="menu-icon"><i class="fas fa-building"></i></span>
+                        <span class="menu-text">Business Profile</span>
+                    </a>
+                {% else %}
+                    <a href="{% url 'staff_profile' %}"
+                       class="nav-link {% if request.resolver_match.url_name == 'staff_profile' %}active{% endif %}"
+                       data-title="Staff Profile">
+                        <span class="menu-icon"><i class="fas fa-user-cog"></i></span>
+                        <span class="menu-text">Staff Profile</span>
+                    </a>
+                {% endif %}
+            </li>
+
+            <li>
+                <a href="{% url 'change_password' %}"
+                   class="nav-link {% if request.resolver_match.url_name == 'change_password' %}active{% endif %}"
+                   data-title="Change Password">
+                    <span class="menu-icon"><i class="fas fa-lock"></i></span>
+                    <span class="menu-text">Change Password</span>
+                </a>
+            </li>
+
+            <li>
+                <form method="post" action="{% url 'user-logout' %}" class="sidebar-logout-form">
+                    {% csrf_token %}
+                    <button type="submit" class="nav-link"
+                            data-title="Logout"
+                            style="color: #f87171 !important;">
+                        <span class="menu-icon" style="background: rgba(239, 68, 68, 0.1);">
+                            <i class="fas fa-sign-out-alt" style="color: #ef4444;"></i>
+                        </span>
+                        <span class="menu-text">Logout</span>
+                    </button>
+                </form>
+            </li>
+
+        </ul>
+    </div>
+
+    <div class="sidebar-footer">
+        <div class="footer-version">
+            <div class="system-status">
+                <span class="status-dot-live"></span>
+                <span>Online</span>
+            </div>
+            <span>v3.0</span>
+        </div>
+    </div>
+</aside>
+
+<script nonce="{{ csp_nonce }}">window.SIDEBAR_CONFIG={countsUrl:"{% url 'sidebar_counts_api' %}"};</script>
+<script src="{% static 'js/sidebar.js' %}?v=1"></script>
+
+{% endif %}

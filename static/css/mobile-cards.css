@@ -1,0 +1,99 @@
+/* Phones: a list table (class "mobile-cards") becomes one card per row.
+   Labels come from the column headings (static/js/table-cards.js). Desktop and tablets are unchanged. */
+@media (max-width: 768px) {
+  .table-responsive:has(> table.mobile-cards) { overflow: visible; }
+  table.mobile-cards, table.mobile-cards tbody { display: block; width: 100%; min-width: 0 !important; }
+  table.mobile-cards thead { display: none; }
+  table.mobile-cards tbody tr {
+    display: block; margin: 10px 12px; padding: 12px 14px; border: 1px solid var(--border, #e5e7eb);
+    border-radius: 14px; background: var(--bg-card, #fff); box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+  }
+  table.mobile-cards tbody tr:hover { background: var(--bg-card, #fff); }
+  table.mobile-cards tbody td {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    width: auto !important; min-width: 0 !important; padding: 7px 0 !important; border: 0 !important;
+    text-align: right !important; overflow-wrap: anywhere; background: transparent !important;
+  }
+  table.mobile-cards tbody td::before {
+    content: attr(data-label); flex: none; max-width: 42%; text-align: left;
+    font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted, #64748b);
+  }
+  /* the first cell is the card's title: no label, left aligned, set apart by a line */
+  table.mobile-cards tbody td:first-child { display: block; text-align: left !important; padding-bottom: 10px !important; margin-bottom: 4px; border-bottom: 1px dashed var(--border, #e5e7eb) !important; }
+  table.mobile-cards tbody td:first-child::before { display: none; }
+  /* wide content (progress bars, long text): label above the value */
+  table.mobile-cards tbody td.card-wide { display: block; text-align: left !important; }
+  table.mobile-cards tbody td.card-wide::before { display: block; max-width: none; margin-bottom: 5px; }
+  /* the actions cell: buttons on the right, comfortable to tap */
+  table.mobile-cards tbody td[data-label="Actions"] { justify-content: flex-end; padding-top: 10px !important; margin-top: 4px; border-top: 1px dashed var(--border, #e5e7eb) !important; }
+  table.mobile-cards tbody td[data-label="Actions"]::before { display: none; }
+  table.mobile-cards tbody td .btn, table.mobile-cards tbody td .inventory-more { min-width: 40px; min-height: 40px; }
+  /* empty-state row and other full-width cells */
+  table.mobile-cards tbody td[colspan] { display: block; text-align: center !important; }
+  table.mobile-cards tbody td[colspan]::before { display: none; }
+}
+
+/* Phones: the coloured figure cards on list pages sit two across instead of one tall card each */
+@media (max-width: 768px) {
+  .kpi-row { --bs-gutter-x: .6rem; --bs-gutter-y: .6rem; margin-bottom: 14px !important; }
+  .kpi-row > [class*="col-"] { width: 50%; }
+  .kpi-row > [class*="col-"]:last-child:nth-child(odd) { width: 100%; }
+  .kpi-row .card { padding: 10px 12px !important; }
+  .kpi-row .card small { font-size: 10px; }
+  .kpi-row .card :is(h2, h3, h4, h5, .fs-4, .fs-3, .fs-2) { font-size: 18px !important; margin-bottom: 0; }
+}
+@media (max-width: 768px) {
+  .kpi-row .card-body { padding: 12px 14px !important; }
+  .kpi-row .card-body > div[style*="font-size: 28px"], .kpi-row .card-body > div[style*="font-size:28px"] { font-size: 20px !important; }
+  .kpi-row .card-body > div[style*="font-size: 12px"] { font-size: 10px !important; margin-bottom: 4px !important; }
+  .kpi-row .card-body > i.position-absolute { display: none; }
+}
+
+/* Phones: swipeable filter rows fade the edge that has more chips beyond it */
+@media (max-width: 768px) {
+  [data-scroll-chips] { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+  [data-scroll-chips].can-scroll-right:not(.can-scroll-left) { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+  [data-scroll-chips].can-scroll-left:not(.can-scroll-right) { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); }
+  [data-scroll-chips].can-scroll-left.can-scroll-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 36px), transparent); }
+}
+
+/* The on/off switches in forms: the global input sizing must not stretch them into wide boxes */
+.form-check input[type="checkbox"] {
+  -webkit-appearance: checkbox !important; appearance: auto !important; width: 1.3em !important; height: 1.3em !important;
+  flex: none; padding: 0 !important; margin: .1em .6em 0 0 !important; float: none !important; border-radius: 4px;
+  background-image: none !important; accent-color: var(--primary, #6366f1); cursor: pointer;
+}
+.form-check.form-switch { display: flex; align-items: center; padding-left: 0; }
+.form-check.form-switch .form-check-label { margin-left: 0 !important; }
+
+@media (max-width: 768px) {
+  /* editable line-item rows (purchases): the remove button has no heading, so it gets no label and sits on the right */
+  table.mobile-cards tbody td[data-label=""] { justify-content: flex-end; }
+  table.mobile-cards tbody td[data-label=""]::before { display: none; }
+  table.mobile-cards tbody td .form-control, table.mobile-cards tbody td .form-select { max-width: 60% !important; text-align: right; }
+  table.mobile-cards tbody td:first-child .form-control, table.mobile-cards tbody td:first-child .form-select { max-width: 100% !important; text-align: left; }
+}
+
+/* Phones, add/edit product: the Save button comes last, after the image and options cards */
+@media (max-width: 991px) {
+  .product-form-row > .col-lg-8 { display: contents; }
+  .product-form-row > .col-lg-8 > .card { flex: 0 0 auto; width: calc(100% - var(--bs-gutter-x)); margin-left: calc(var(--bs-gutter-x) * .5); margin-right: calc(var(--bs-gutter-x) * .5); }
+  .product-form-row > .col-lg-4 { order: 1; }
+  .product-form-row .product-form-save { order: 2; flex: 0 0 auto; width: calc(100% - var(--bs-gutter-x)) !important; margin-left: calc(var(--bs-gutter-x) * .5); margin-right: calc(var(--bs-gutter-x) * .5); }
+}
+
+/* Phones: nav-pill tab rows scroll sideways instead of wrapping onto several lines */
+@media (max-width: 768px) {
+  .nav.nav-pills[data-scroll-chips] { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; }
+  .nav.nav-pills[data-scroll-chips]::-webkit-scrollbar { display: none; }
+  .nav.nav-pills[data-scroll-chips] .nav-item { flex: 0 0 auto; }
+  .nav.nav-pills[data-scroll-chips] .nav-link { white-space: nowrap; min-height: 40px; display: flex; align-items: center; }
+
+  /* Categories: figure cards two across and compact, status filter as one swipeable row */
+  .category-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+  .category-kpi { padding: 12px !important; min-height: 0 !important; }
+  .category-kpi .category-kpi-icon { display: none !important; }
+  .category-tabs[data-scroll-chips] { flex-wrap: nowrap !important; overflow-x: auto; gap: 8px !important; padding: 6px !important; scrollbar-width: none; }
+  .category-tabs[data-scroll-chips]::-webkit-scrollbar { display: none; }
+  .category-tabs[data-scroll-chips] .category-tab { flex: 0 0 auto; white-space: nowrap; }
+}

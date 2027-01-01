@@ -1,0 +1,74 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Voice Nicknames{% endblock %}
+
+{% block main_content %}
+<div style="margin-left: 280px; padding: 100px 24px 40px 24px; min-height: 100vh; background-color: var(--bg-main, #f8fafc);">
+
+    <div class="mb-4">
+        <h1 style="font-size: 24px; font-weight: 800; color: var(--text-main, #0f172a); margin: 0;">Voice Nicknames</h1>
+        <p style="margin: 5px 0 0; color: var(--text-muted, #64748b); font-size: 14px;">
+            Teach voice control the names your staff and customers really use, e.g. &ldquo;the blue one&rdquo; or a local name.
+            On the sales screen, say &ldquo;add two <em>nickname</em>&rdquo;.
+        </p>
+    </div>
+
+    {% include 'partials/_alerts.html' %}
+
+    <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+        <div class="card-body">
+            <form method="post" class="row g-2 align-items-end" id="aliasForm">
+                {% csrf_token %}
+                <div class="col-md-5">
+                    <label class="form-label small text-muted" for="aliasProduct">Product</label>
+                    <select class="form-select" name="product" id="aliasProduct" required>
+                        <option value="">Choose a product...</option>
+                        {% for p in products %}<option value="{{ p.id }}">{{ p.product_name }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label small text-muted" for="aliasText">Nickname (how you say it)</label>
+                    <input class="form-control" type="text" name="alias" id="aliasText" maxlength="60" placeholder="e.g. the blue one" required>
+                </div>
+                <div class="col-md-2 d-grid">
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-plus me-1"></i> Add</button>
+                </div>
+            </form>
+            <div class="small text-muted mt-2">Up to {{ max_per_product }} nicknames per product. Use the spelling you would write; similar-sounding speech is matched.</div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm" style="border-radius: 16px;">
+        <div class="card-body">
+            <form method="get" class="row g-2 mb-3" role="search">
+                <div class="col-12 col-md-6"><input class="form-control" type="search" name="q" value="{{ q }}" maxlength="80" placeholder="Search nicknames or products" aria-label="Search nicknames or products"></div>
+                <div class="col-auto"><button class="btn btn-outline-secondary" type="submit">Search</button></div>
+                {% if q %}<div class="col-auto"><a class="btn btn-link" href="{% url 'product_aliases' %}">Clear</a></div>{% endif %}
+            </form>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0 mobile-cards" id="aliasTable">
+                    <thead><tr><th>Nickname</th><th>Product</th><th class="text-end">Remove</th></tr></thead>
+                    <tbody>
+                    {% for a in aliases %}
+                        <tr>
+                            <td><i class="fas fa-microphone text-muted me-2"></i>&ldquo;{{ a.alias }}&rdquo;</td>
+                            <td>{{ a.product.product_name }}</td>
+                            <td class="text-end">
+                                <form method="post" action="{% url 'delete_product_alias' a.id %}" class="d-inline" data-confirm="Remove the nickname {{ a.alias|escapejs }}?">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove nickname {{ a.alias }}"><i class="fas fa-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="3" class="text-center text-muted py-4">{% if q %}No nickname or product matches &ldquo;{{ q }}&rdquo;.{% else %}No nicknames yet.{% endif %}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% include "partials/_pagination.html" with page_obj=page_obj %}
+        </div>
+    </div>
+</div>
+{% endblock %}

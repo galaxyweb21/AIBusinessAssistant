@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="{{ ui_lang|default:'en' }}" dir="{{ ui_dir|default:'ltr' }}">
+
+<head>
+{% include 'base/header.html' %}
+    <title>{% block title %}Business Assistant{% endblock %}</title>
+    <style>
+        /* Standalone document: no sidebar, navbar or footer, so no layout offsets. */
+        html, body { margin: 0; padding: 0; min-height: 100%; }
+        body { background: var(--bg-main, #f1f5f9); }
+        html.dark-mode body, body.dark-mode { background: var(--bg-main, #0b1220); }
+    </style>
+    {% block custom_css %}{% endblock %}
+{% include 'partials/_i18n_head.html' %}
+</head>
+
+<body class="blank-page">
+
+{% block main_content %}{% endblock %}
+
+{% block custom_js %}{% endblock %}
+
+{% include 'partials/_i18n.html' with floating=1 %}
+</body>
+</html>

@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: ai-business-assistant
+    env: python
+    plan: free
+    branch: main
+    buildCommand: ./build.sh
+    startCommand: gunicorn AIBusinessAssistant.wsgi:application --workers ${WEB_CONCURRENCY:-2} --timeout 60 --access-logfile -
+    healthCheckPath: /healthz
+    autoDeploy: true
+    # Secrets are never stored in this file: set them in the Render dashboard.
+    # sync:false = keep whatever value is already configured there.
+    envVars:
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false

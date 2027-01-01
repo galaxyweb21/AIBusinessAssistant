@@ -1,0 +1,178 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Dashboard · {{ business.name|default:"Business Assistant" }}{% endblock %}
+
+{% block custom_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard-page.css' %}">
+{% endblock %}
+
+{% block main_content %}
+<main class="db-force-wrap">
+
+
+    <div class="db-header">
+        <div>
+            <div class="db-eyebrow">BUSINESS OVERVIEW <span aria-hidden="true">·</span> {{ today|date:"l, d F Y" }}</div>
+            <h1>Welcome back, {{ request.user.first_name|default:request.user.username }}</h1>
+            <p>{% if business %}Here's what's happening at <strong>{{ business.name }}</strong> today.{% else %}Set up your business to get started.{% endif %}</p>
+        </div>
+        <div style="display:flex;gap:10px;">
+            <a href="{% url 'sales' %}" class="db-btn db-btn-primary"><i class="fas fa-cash-register"></i> New Sale</a>
+            <a href="{% url 'view_inventory' %}" class="db-btn db-btn-light"><i class="fas fa-boxes"></i> Inventory</a>
+        </div>
+    </div>
+
+    <div class="db-kpi-grid">
+        <div class="db-kpi primary">
+            <div class="db-kpi-label">Total Revenue</div>
+            <div class="db-kpi-value" id="revenue">GH¢0.00</div>
+            <div class="db-kpi-icon"><i class="fas fa-wallet"></i></div>
+        </div>
+        <div class="db-kpi success"{% if not can.profit_analytics %} style="display:none" hidden{% endif %}>
+            <div class="db-kpi-label">Total Profit</div>
+            <div class="db-kpi-value" id="profit">GH¢0.00</div>
+            <div class="db-kpi-icon"><i class="fas fa-chart-line"></i></div>
+        </div>
+        <div class="db-kpi info">
+            <div class="db-kpi-label">Weekly Sales</div>
+            <div class="db-kpi-value" id="weeklySales">GH¢0.00</div>
+            <div class="db-kpi-icon"><i class="fas fa-calendar-week"></i></div>
+        </div>
+        <div class="db-kpi warning">
+            <div class="db-kpi-label">Monthly Sales</div>
+            <div class="db-kpi-value" id="monthlySales">GH¢0.00</div>
+            <div class="db-kpi-icon"><i class="fas fa-calendar-alt"></i></div>
+        </div>
+    </div>
+
+    {% if debtors_card %}
+    <div class="db-card" style="margin-bottom:22px;">
+        <div class="db-card-header">
+            <div><h6><i class="fas fa-hand-holding-dollar"></i> Owed by customers</h6><small>Sales that were not paid in full</small></div>
+            <a href="{% url 'debtors' %}" class="db-btn db-btn-light">View debtors</a>
+        </div>
+        <div class="db-card-body">
+            <div style="display:flex;gap:28px;flex-wrap:wrap;margin-bottom:10px;">
+                <div><div class="db-muted">Total owed</div><div style="font-size:24px;font-weight:800;">GH¢{{ debtors_card.total|floatformat:2 }}</div></div>
+                <div><div class="db-muted">Customers who owe</div><div style="font-size:24px;font-weight:800;">{{ debtors_card.count }}</div></div>
+                <div><div class="db-muted">Owed for more than 30 days</div><div style="font-size:24px;font-weight:800;color:#dc2626;">GH¢{{ debtors_card.over_30|floatformat:2 }}</div></div>
+            </div>
+            {% for r in debtors_card.top %}
+            <div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--border,#e5e7eb);"><a href="{% url 'customer_statement' r.customer.pk %}">{{ r.customer.full_name }}</a><strong>GH¢{{ r.owed|floatformat:2 }}</strong></div>
+            {% empty %}<div class="db-muted">Nobody owes anything right now.</div>{% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="db-grid">
+        <div class="db-card">
+            <div class="db-card-header"><div><h6><i class="fas fa-chart-line"></i> Sales Trend</h6><small>Last 7 days</small></div></div>
+            <div class="db-card-body chart"><canvas id="salesChart"></canvas></div>
+        </div>
+        <div class="db-card">
+            <div class="db-card-header"><div><h6><i class="fas fa-fire"></i> Top Products</h6><small>By quantity sold</small></div></div>
+            <div class="db-card-body chart"><canvas id="topProductsChart"></canvas></div>
+        </div>
+    </div>
+
+    <div class="db-grid">
+        <div class="db-card"{% if not can.profit_analytics %} style="display:none" hidden{% endif %}>
+            <div class="db-card-header"><h6><i class="fas fa-wand-magic-sparkles"></i> AI Insights</h6></div>
+            <div class="db-card-body" style="max-height:340px;overflow-y:auto;"><div id="insightsList"><div class="db-muted"><i class="fas fa-circle-info" style="margin-right:6px;"></i>Loading insights…</div></div></div>
+        </div>
+        <div class="db-card"{% if not can.profit_analytics %} style="display:none" hidden{% endif %}>
+            <div class="db-card-header"><div><h6><i class="fas fa-chart-area"></i> Profit Analytics</h6><small>Revenue vs Cost vs Profit</small></div></div>
+            <div class="db-card-body chart"><canvas id="profitChart"></canvas></div>
+        </div>
+    </div>
+
+    <div class="db-card" style="margin-bottom:22px;">
+        <div class="db-card-header"><h6><i class="fas fa-bell" style="color:#dc2626;background:rgba(220,38,38,.1);"></i> Business Alerts</h6><span class="db-online" id="alertCount" style="background:rgba(220,38,38,.1);color:#dc2626;">0</span></div>
+        <div class="db-card-body"><div id="alertsContainer"><div class="db-muted db-center-empty">Loading alerts…</div></div></div>
+    </div>
+
+    <div class="db-grid">
+        <div class="db-card">
+            <div class="db-card-header"><h6><i class="fas fa-chart-bar" style="color:#059669;background:rgba(5,150,105,.1);"></i> AI Sales Forecast</h6></div>
+            <div class="db-card-body"><div class="db-forecast" id="forecastRevenue">GH¢0</div><p class="db-forecast-text" id="forecastText">Loading forecast…</p></div>
+        </div>
+        <div class="db-card">
+            <div class="db-card-header"><h6><i class="fas fa-triangle-exclamation" style="color:#d97706;background:rgba(217,119,6,.1);"></i> Business Risks</h6></div>
+            <div class="db-card-body"><ul class="db-risk-list" id="riskList"><li style="color:#64748b;font-weight:400;">Loading risks…</li></ul></div>
+        </div>
+    </div>
+
+    <div class="db-stock-grid">
+        <div class="db-stock-tile warning">
+            <div class="st-icon"><i class="fas fa-exclamation-triangle"></i></div>
+            <div class="st-value" id="lowStockCount">{{ low_stock_count|default:0 }}</div>
+            <div class="st-label">Products running low</div>
+            <button type="button" class="db-btn db-btn-light" data-action="loadStockModal" data-args='["low"]'>View Details</button>
+        </div>
+        <div class="db-stock-tile danger">
+            <div class="st-icon"><i class="fas fa-box-open"></i></div>
+            <div class="st-value" id="outOfStockCount">{{ out_of_stock_count|default:0 }}</div>
+            <div class="st-label">Products out of stock</div>
+            <button type="button" class="db-btn db-btn-light" data-action="loadStockModal" data-args='["out"]'>View Details</button>
+        </div>
+    </div>
+
+    <section class="db-chat" aria-labelledby="assistantTitle"{% if ask_prompt %} data-ask-prompt="{{ ask_prompt }}"{% endif %}{% if not can.ai_chat %} style="display:none" hidden{% endif %}>
+        <div class="db-chat-header">
+            <div>
+                <strong id="assistantTitle"><i class="fas fa-robot" aria-hidden="true"></i> AI Business Assistant</strong>
+                <small class="db-chat-subtitle">Your business-aware copilot for decisions, operations and growth</small>
+            </div>
+            <span class="db-online" id="assistantStatus" role="status">Ready</span>
+        </div>
+        <div class="db-chat-prompts" aria-label="Suggested questions">
+            {% if can.profit_analytics %}
+            <button type="button" data-action="usePrompt" data-args='["Summarise my sales performance today"]'>Today’s sales</button>
+            {% endif %}
+            <button type="button" data-action="usePrompt" data-args='["Which products are running low on stock?"]'>Low stock</button>
+            <button type="button" data-action="usePrompt" data-args='["Which products are about to expire?"]'>Expiring soon</button>
+            <button type="button" data-action="usePrompt" data-args='["How do I make a sale?"]'>How to sell</button>
+            {% if can.profit_analytics %}
+            <button type="button" data-action="usePrompt" data-args='["Show my best-selling products"]'>Best sellers</button>
+            <button type="button" data-action="usePrompt" data-args='["How can I improve my business cash flow?"]'>Cash flow advice</button>
+            {% endif %}
+        </div>
+        <div class="db-chat-box" id="chatBox" role="log" aria-live="polite" aria-relevant="additions">
+            <div class="db-chat-msg ai"><strong>Hello! I'm your AI business assistant.</strong><br>Ask me about sales, inventory, profits, or any business insight.</div>
+        </div>
+        <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+        <div class="db-chat-input-row">
+            <input id="chatInput" type="text" maxlength="4000" placeholder="Ask about sales, stock, profit, customers or growth…" autocomplete="off" aria-label="Message the AI Business Assistant">
+            <button type="button" data-action="sendMessage" class="db-chat-send" id="sendBtn" aria-label="Send message"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
+            <button type="button" data-action="clearChat" class="db-chat-clear" aria-label="Clear chat history" title="Clear chat history"><i class="fas fa-trash" aria-hidden="true"></i></button>
+        </div>
+    </section>
+
+</main>
+
+<div class="modal fade" id="stockModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content" style="border-radius:16px;border:1px solid var(--border,#e4e8ef);overflow:hidden;">
+            <div class="modal-header">
+                <h5 class="modal-title" id="stockModalTitle">Stock Items</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="search" id="stockSearch" class="form-control mb-2" placeholder="Search product…" aria-label="Search products" data-keyup-action="filterStockItems" autocomplete="off">
+                <div class="db-stock-modal-summary" id="stockModalSummary" aria-live="polite"></div>
+                <div id="stockModalBody" class="db-stock-modal-list"></div>
+            </div>
+            <div class="modal-footer">
+                <a href="{% url 'view_inventory' %}" class="btn btn-outline-secondary">Open inventory</a>
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block custom_js %}
+<script nonce="{{ csp_nonce }}">window.DASH_CONFIG={userId:"{{ request.user.pk }}",businessId:"{{ business.pk|default:'none' }}"};</script>
+<script src="{% static 'js/dashboard-page.js' %}?v=1"></script>
+{% endblock %}

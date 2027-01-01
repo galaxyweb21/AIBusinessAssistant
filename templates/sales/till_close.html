@@ -1,0 +1,35 @@
+{% extends 'base/base.html' %}
+{% block title %}Close the Till · {{ business.name }}{% endblock %}
+{% block main_content %}
+<div style="margin-left: 280px; padding: 100px 24px 40px 24px; min-height: 100vh; background-color: var(--bg-main, #f8fafc);">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
+        <div>
+            <h1 style="font-size: 24px; font-weight: 800; color: var(--text-main, #0f172a); margin: 0;">Close the Till</h1>
+            <p style="margin: 5px 0 0; color: var(--text-muted, #64748b); font-size: 14px;">Covers sales since {{ since|date:"d M Y H:i" }}. Count what is in the drawer and on your phone, card and bank statements, enter it below, then see how it compares.</p>
+        </div>
+        {% if is_management %}<a href="{% url 'till_closing_list' %}" class="btn btn-outline-secondary">Past closings</a>{% endif %}
+    </div>
+    {% include 'partials/_alerts.html' %}
+    <div class="card border-0 shadow-sm" style="border-radius: 16px; background: var(--bg-card, #fff);">
+        <div class="card-body p-4">
+            <form method="post" data-confirm="Close the till now? This is recorded and cannot be changed.">
+                {% csrf_token %}
+                <div class="row g-3">
+                    {% for m in methods %}
+                    <div class="col-12 col-md-6 col-lg-3">
+                        <label class="form-label" for="counted_{{ forloop.counter }}">{{ m }} counted</label>
+                        <input class="form-control" id="counted_{{ forloop.counter }}" name="counted_{{ m }}" type="number" inputmode="decimal" step="0.01" min="0" value="0">
+                    </div>
+                    {% endfor %}
+                    <div class="col-12">
+                        <label class="form-label" for="tcNotes">Note (optional)</label>
+                        <input class="form-control" id="tcNotes" name="notes" maxlength="300" placeholder="e.g. Float of 50 left in the drawer was removed from the count">
+                    </div>
+                </div>
+                <p class="mt-3 mb-3" style="font-size: 13px; color: var(--text-muted, #64748b);">Count the takings only: take out any opening float. The expected amounts appear after you close.</p>
+                <button type="submit" class="btn btn-primary"><i class="fas fa-lock me-1"></i> Close the till</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

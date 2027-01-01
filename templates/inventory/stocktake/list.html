@@ -1,0 +1,73 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Stock Take · {{ business.name }}{% endblock %}
+
+{% block main_content %}
+<div style="margin-left: 280px; padding: 100px 24px 40px 24px; min-height: 100vh; background-color: var(--bg-main, #f8fafc);">
+
+    <div class="mb-4">
+        <h1 style="font-size: 24px; font-weight: 800; color: var(--text-main, #0f172a); margin: 0;">Stock Take</h1>
+        <p style="margin: 5px 0 0; color: var(--text-muted, #64748b); font-size: 14px;">Count what is really on the shelves, compare it with the system and correct the differences, with a record of who did it.</p>
+    </div>
+
+    {% include 'partials/_alerts.html' %}
+
+    <div class="card border-0 shadow-sm mb-4" style="border-radius: 16px; background: var(--bg-card, #fff);">
+        <div class="card-body p-4">
+            <h2 style="font-size: 16px; font-weight: 700; color: var(--text-main, #0f172a);">Start a new count</h2>
+            <form method="post" class="row g-3 align-items-end">
+                {% csrf_token %}
+                <div class="col-12 col-md-4">
+                    <label class="form-label" for="stCategory">What to count</label>
+                    <select class="form-select" id="stCategory" name="category">
+                        <option value="">All products that track stock</option>
+                        {% for c in categories %}<option value="{{ c.pk }}">Only {{ c.name }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-12 col-md-5">
+                    <label class="form-label" for="stNotes">Note (optional)</label>
+                    <input class="form-control" id="stNotes" name="notes" maxlength="300" placeholder="e.g. End of month, front shelves">
+                </div>
+                <div class="col-12 col-md-3 d-grid">
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-clipboard-check me-1"></i> Start counting</button>
+                </div>
+            </form>
+            <p class="mt-3 mb-0" style="font-size: 13px; color: var(--text-muted, #64748b);">The system's stock is noted at the moment you start. Sales made while you count are kept: only the difference between what you count and what the system expected is applied.</p>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm" style="border-radius: 16px; background: var(--bg-card, #fff);">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 mobile-cards">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-4">Reference</th><th>Scope</th><th>Started</th><th>By</th><th>Status</th><th class="text-end pe-4">Open</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in takes %}
+                    <tr>
+                        <td class="ps-4"><strong>{{ t.reference }}</strong>{% if t.notes %}<div class="text-muted" style="font-size: 12px;">{{ t.notes }}</div>{% endif %}</td>
+                        <td class="text-muted">{% if t.category %}{{ t.category.name }}{% else %}All products{% endif %}</td>
+                        <td class="text-muted">{{ t.created_at|date:"d M Y H:i" }}</td>
+                        <td class="text-muted">{{ t.created_by.username|default:"-" }}</td>
+                        <td>
+                            {% if t.status == 'counting' %}<span class="badge bg-warning">Counting</span>
+                            {% elif t.status == 'completed' %}<span class="badge bg-success">Completed</span>
+                            {% else %}<span class="badge bg-secondary">Cancelled</span>{% endif %}
+                        </td>
+                        <td class="text-end pe-4">
+                            <a class="btn btn-sm btn-light border" href="{% if t.status == 'counting' %}{% url 'stocktake_count' t.pk %}{% else %}{% url 'stocktake_review' t.pk %}{% endif %}" aria-label="Open {{ t.reference }}"><i class="fas fa-eye"></i></a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="text-center text-muted py-5">No stock takes yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% include "partials/_pagination.html" with page_obj=page_obj %}
+{% endblock %}

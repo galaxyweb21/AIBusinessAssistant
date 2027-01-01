@@ -1,0 +1,319 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Sales History · {{ business.name }}{% endblock %}
+
+{% block custom_css %}
+<link rel="stylesheet" href="{% static 'css/sales-history-page.css' %}">
+{% endblock %}
+
+{% block main_content %}
+<div class="sh-wrapper">
+
+    <!-- ========== HEADER ========== -->
+    <div class="sh-header">
+        <div class="sh-title">
+            <h1>Sales History</h1>
+            <p>Track revenue, profit, refunds and pro-forma invoices.</p>
+        </div>
+
+        <div class="sh-actions">
+            <a href="{% url 'sales' %}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> New Sale
+            </a>
+            <button type="button" data-action="exportSalesCSV" class="btn btn-light">
+                <i class="fas fa-file-csv"></i> CSV
+            </button>
+            <a href="{% url 'sales_report_pdf' %}?tab={{ tab }}" target="_blank" class="btn btn-light">
+                <i class="fas fa-file-pdf"></i> PDF
+            </a>
+        </div>
+    </div>
+
+    <!-- ========== KPI CARDS ========== -->
+    <div class="sh-kpis">
+        <div class="sh-kpi primary">
+            <div class="sh-kpi-label">Total Revenue</div>
+            <div class="sh-kpi-value">GH¢{{ total_revenue|floatformat:2 }}</div>
+            <div class="sh-kpi-icon"><i class="fas fa-wallet"></i></div>
+        </div>
+        <div class="sh-kpi success">
+            <div class="sh-kpi-label">Total Profit</div>
+            <div class="sh-kpi-value">GH¢{{ total_profit|floatformat:2 }}</div>
+            <div class="sh-kpi-icon"><i class="fas fa-chart-line"></i></div>
+        </div>
+        <div class="sh-kpi info">
+            <div class="sh-kpi-label">Sales Count</div>
+            <div class="sh-kpi-value">{{ total_sales }}</div>
+            <div class="sh-kpi-icon"><i class="fas fa-receipt"></i></div>
+        </div>
+    </div>
+
+    <!-- ========== TABS ========== -->
+    <div class="sh-tabs" data-scroll-chips>
+        <a href="?tab=all{% if search %}&search={{ search|urlencode }}{% endif %}"
+           class="sh-tab {% if tab == 'all' %}active{% endif %}">
+            All Sales <span class="sh-tab-count">{{ total_sales }}</span>
+        </a>
+        <a href="?tab=completed{% if search %}&search={{ search|urlencode }}{% endif %}"
+           class="sh-tab {% if tab == 'completed' %}active{% endif %}">
+            Completed <span class="sh-tab-count">{{ completed_sales_count }}</span>
+        </a>
+        <a href="?tab=partial{% if search %}&search={{ search|urlencode }}{% endif %}"
+           class="sh-tab {% if tab == 'partial' %}active{% endif %}">
+            Partial Refunds <span class="sh-tab-count">{{ partial_refund_sales_count }}</span>
+        </a>
+        <a href="?tab=refunded{% if search %}&search={{ search|urlencode }}{% endif %}"
+           class="sh-tab {% if tab == 'refunded' %}active{% endif %}">
+            Refunded <span class="sh-tab-count">{{ refunded_sales_count }}</span>
+        </a>
+        <a href="?tab=proforma{% if search %}&search={{ search|urlencode }}{% endif %}"
+           class="sh-tab {% if tab == 'proforma' %}active{% endif %}">
+            Pro-forma <span class="sh-tab-count">{{ proforma_sales_count }}</span>
+        </a>
+    </div>
+
+    {% include 'partials/_alerts.html' %}
+
+    <!-- ========== MAIN TABLE ========== -->
+    <div class="sh-card">
+
+        <div class="sh-toolbar">
+            <form method="GET" action="" class="sh-search" role="search">
+                <i class="fas fa-search" aria-hidden="true"></i>
+                <input type="text"
+                       name="search"
+                       id="salesSearch"
+                       value="{{ search }}"
+                       placeholder="Search receipt, invoice or customer…"
+                       aria-label="Search sales"
+                       inputmode="search"
+                       enterkeyhint="search"
+                       autocomplete="off">
+                <input type="hidden" name="tab" value="{{ tab }}">
+            </form>
+        </div>
+
+        <div class="sh-table-wrap">
+            <table class="sh-table" id="salesTable">
+                <thead>
+                    <tr>
+                        <th>Receipt</th>
+                        <th>Customer</th>
+                        <th>Financials</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                        <th style="text-align:right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sale in sales %}
+                    <tr class="sh-row" data-id="{{ sale.id }}">
+                        <td>
+                            <span class="sh-receipt">
+                                {{ sale.receipt_number|default:sale.invoice_number }}
+                            </span>
+                            <span class="sh-receipt-sub">
+                                {{ sale.remaining_items|default:sale.total_items }} item{{ sale.remaining_items|default:sale.total_items|pluralize }}
+                            </span>
+                        </td>
+                        <td>
+                            <strong>{{ sale.customer.full_name|default:"Walk-in" }}</strong><br>
+                            <small style="color:var(--text-muted);font-size:11px;">{{ sale.payment_method|default:"—" }}</small>
+                        </td>
+                        <td>
+                            <span class="sh-amount">GH¢{{ sale.total|floatformat:2 }}</span>
+                            <span class="sh-profit">
+                                Profit: GH¢{{ sale.live_profit|floatformat:2 }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if sale.status == 'Refunded' %}
+                                <span class="sh-status refunded"><i class="fas fa-rotate-left"></i> Refunded</span>
+                            {% elif sale.status == 'Partially Refunded' %}
+                                <span class="sh-status partial"><i class="fas fa-exchange-alt"></i> Partial</span>
+                            {% elif sale.status == 'Proforma' %}
+                                <span class="sh-status proforma"><i class="fas fa-file-invoice"></i> Pro-forma</span>
+                            {% else %}
+                                <span class="sh-status completed"><i class="fas fa-circle-check"></i> Completed</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong>{{ sale.created_at|date:"d M Y" }}</strong><br>
+                            <small style="color:var(--text-muted);font-size:11px;">{{ sale.created_at|time:"H:i" }}</small>
+                        </td>
+                        <td>
+                            <div class="sh-actions-cell">
+                                <a href="{% url 'pos_receipt' sale.id %}"
+                                   class="sh-icon-btn receipt"
+                                   title="View receipt"
+                                   data-stop-click>
+                                    <i class="fas fa-receipt"></i>
+                                </a>
+
+                                {% if sale.status == 'Completed' or sale.status == 'Partially Refunded' %}
+                                    {% if sale.can_refund %}
+                                        <button type="button"
+                                                class="sh-icon-btn refund refund-trigger"
+                                                data-id="{{ sale.id }}"
+                                                title="Process refund"
+                                                data-stop-click>
+                                            <i class="fas fa-rotate-left"></i>
+                                        </button>
+                                    {% else %}
+                                        <span class="sh-icon-btn disabled" title="Refund window expired">
+                                            <i class="fas fa-lock"></i>
+                                        </span>
+                                    {% endif %}
+                                {% elif sale.status == 'Proforma' %}
+                                    <a href="{% url 'proforma_invoice' sale.id %}"
+                                       class="sh-icon-btn proforma"
+                                       title="View pro-forma"
+                                       data-stop-click>
+                                        <i class="fas fa-file-invoice"></i>
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6">
+                            <div class="sh-empty">
+                                <i class="fas fa-receipt"></i>
+                                <h4>No sales found</h4>
+                                <p>
+                                    {% if search or tab != 'all' %}
+                                        Try adjusting your search or filter.
+                                    {% else %}
+                                        Sales will appear here as you make them.
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if sales.has_other_pages %}
+        <div class="sh-pagination">
+            {% if sales.has_previous %}
+                <a href="?page={{ sales.previous_page_number }}&tab={{ tab }}&search={{ search|urlencode }}"
+                   class="sh-page-btn">
+                    <i class="fas fa-chevron-left"></i>
+                </a>
+            {% else %}
+                <span class="sh-page-btn disabled"><i class="fas fa-chevron-left"></i></span>
+            {% endif %}
+
+            {% for num in sales.paginator.page_range %}
+                {% if num == sales.number %}
+                    <span class="sh-page-btn active">{{ num }}</span>
+                {% elif num > sales.number|add:"-3" and num < sales.number|add:"3" %}
+                    <a href="?page={{ num }}&tab={{ tab }}&search={{ search|urlencode }}"
+                       class="sh-page-btn">{{ num }}</a>
+                {% endif %}
+            {% endfor %}
+
+            {% if sales.has_next %}
+                <a href="?page={{ sales.next_page_number }}&tab={{ tab }}&search={{ search|urlencode }}"
+                   class="sh-page-btn">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+            {% else %}
+                <span class="sh-page-btn disabled"><i class="fas fa-chevron-right"></i></span>
+            {% endif %}
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+
+<!-- =========================================================
+     SALE DETAILS OFFCANVAS
+     ========================================================= -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="saleDrawer" aria-labelledby="saleDrawerLabel">
+    <div class="offcanvas-header" style="border-bottom:1px solid var(--border);">
+        <h5 class="offcanvas-title" id="saleDrawerLabel" style="font-weight:800;">Sale Details</h5>
+        <button type="button" class="sd-close" data-bs-dismiss="offcanvas" aria-label="Close sale details" title="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+    </div>
+    <div class="offcanvas-body" style="padding:0;" id="saleDrawerBody">
+        <div class="text-center p-5">
+            <div class="spinner-border text-primary" role="status"></div>
+            <p style="margin-top:12px;color:var(--text-muted);">Loading…</p>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================================
+     REFUND MODAL (BS5)
+     ========================================================= -->
+<div class="modal fade" id="refundModal" tabindex="-1" aria-labelledby="refundModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg modal-fullscreen-sm-down">
+        <div class="modal-content rf-modal">
+            <form method="POST" id="refundForm" novalidate class="rf-form">
+                {% csrf_token %}
+
+                <div class="rf-header">
+                    <span class="rf-badge" aria-hidden="true"><i class="fas fa-rotate-left"></i></span>
+                    <div class="rf-title-wrap">
+                        <h5 class="rf-title" id="refundModalLabel">Process refund</h5>
+                        <div class="rf-subtitle" id="refundSubtitle">Choose what is coming back</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="rf-body-wrap">
+                <div class="modal-body rf-body" id="refundBody" tabindex="-1">
+                    <div id="refundSaleInfo"></div>
+
+                    <div class="rf-section-head">
+                        <span>Items to refund</span>
+                        <button type="button" class="rf-link" id="refundToggleAll">Select none</button>
+                    </div>
+                    <div id="refundItemList"></div>
+
+                    <div class="rf-section-head"><span>Reason <small>(optional)</small></span></div>
+                    <div class="rf-chips" id="refundReasonChips">
+                        <button type="button" class="rf-chip">Customer changed mind</button>
+                        <button type="button" class="rf-chip">Damaged item</button>
+                        <button type="button" class="rf-chip">Wrong item</button>
+                        <button type="button" class="rf-chip">Expired product</button>
+                    </div>
+                    <textarea name="reason" id="refundReason" rows="2" class="form-control rf-reason"
+                              placeholder="e.g. Customer changed mind, damaged item…"></textarea>
+
+                    <div class="rf-note">
+                        <i class="fas fa-circle-info" aria-hidden="true"></i>
+                        <span>Stock for the refunded items is put back automatically, and the tax and discount are refunded in proportion.
+                        This cannot be undone.</span>
+                    </div>
+                </div>
+                    <div class="rf-track" id="refundTrack" aria-hidden="true"><div class="rf-thumb" id="refundThumb"></div></div>
+                    <div class="rf-more" id="refundMore" aria-hidden="true"><i class="fas fa-chevron-down"></i> Scroll for more</div>
+                </div>
+
+                <div class="rf-footer">
+                    <div class="rf-total">
+                        <span class="rf-total-label" id="refundCount">No items selected</span>
+                        <span class="rf-total-value" id="refundAmount">GH¢0.00</span>
+                    </div>
+                    <div class="rf-actions">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger rf-confirm" id="refundConfirm" disabled>
+                            <i class="fas fa-rotate-left" aria-hidden="true"></i> Confirm refund
+                        </button>
+                    </div>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block custom_js %}
+<script src="{% static 'js/sales-history-page.js' %}?v=1"></script>
+{% endblock %}

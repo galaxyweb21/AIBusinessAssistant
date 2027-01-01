@@ -1,0 +1,72 @@
+# Text that comes from libraries or scripts rather than templates. One per line; {0} marks a number or name.
+Search:
+Previous
+Next
+First
+Last
+Loading...
+Loading…
+No data available in table
+No matching records found
+Show {0} entries
+Showing {0} to {1} of {2} entries
+Showing 0 to 0 of 0 entries
+(filtered from {0} total entries)
+Today
+Yesterday
+Good morning
+Good afternoon
+Good evening
+Welcome
+Tax is added on top of the price
+Prices already include the tax
+Tax on the full price (discount taken off afterwards)
+Tax on the price after the discount
+Rent
+Salaries and wages
+Utilities
+Transport
+Supplies
+Marketing
+Repairs
+Other
+Choose a category
+Or type a new category
+e.g. Shop rent for January
+Receipt or transfer number (optional)
+The amount must be more than zero.
+Only a cash payment can come out of the till drawer.
+You are offline. Sales are saved on this device and sent when the internet is back.
+sale waiting to be sent
+sales waiting to be sent
+A saved sale was not accepted:
+Try again
+Discard
+Send now
+Discard this saved sale? It will not be recorded.
+This device has no room to save the sale. Free some space and try again.
+Saved on this device. It will be recorded and its receipt created when the internet is back.
+The sale could not be recorded.
+saved sale was recorded.
+saved sales were recorded.
+Please sign in again to send the saved sales.
+The amount must be more than zero.
+Choose how the customer paid.
+Payment deleted. The amount is owed again.
+Credit limit saved.
+Enter a credit limit of zero or more, or leave it empty for no limit.
+No customer was chosen, so it will not appear under Debtors.
+{0} is limited to {1} owed at a time and already owes {2}. Take more payment now or raise the limit.
+Reminder emailed to {0}.
+{0} was already reminded in the last 24 hours.
+{0} has no email address. Use the SMS or WhatsApp button instead.
+The reminder could not be sent. Check the email settings and try again.
+{0} does not owe anything.
+{0} reminder(s) emailed.
+{0} skipped: {1} reminded in the last 24 hours, {2} with no email address, {3} that could not be sent.
+Email a reminder to every customer who owes and has an email address?
+Choose a day of the week and a number of days between 0 and 365.
+Automatic reminder settings saved.
+To install: tap the Share button, then "Add to Home Screen".
+To install: open the browser menu and choose "Install app" or "Add to Home screen".
+Install app
