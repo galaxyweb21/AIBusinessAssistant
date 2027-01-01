@@ -2,7 +2,7 @@
 
 Layout of a backup directory (BACKUP_DIR, default ``<project>/backups``)::
 
-    db-YYYYmmdd-HHMMSS.<sqlite3|sql>.gz   the backups (mode 600)
+    db-YYYYmmdd-HHMMSS.<sqlite3|sql|json>.gz   the backups (mode 600)
     outbox/                               emails waiting for a connection (see backup_mail)
     status.json                           last attempt / last success / last error
     scheduler.lock                        short-lived lock so only one process backs up at a time
@@ -118,12 +118,30 @@ def _mysql(cfg, dest):
         raise BackupError(str(exc)) from exc
 
 
+def _json(cfg, dest):
+    from accounts import json_backup
+    connection.ensure_connection()
+    try:
+        json_backup.write_backup(dest)
+    except Exception as exc:  # noqa: BLE001
+        raise BackupError(f"Data export failed: {str(exc)[:500]}") from exc
+
+
+def _use_json(engine):
+    """True when the tool-free JSON format should be used for this (non-sqlite) engine."""
+    if os.getenv("BACKUP_FORMAT", "").strip().lower() == "json":
+        return True
+    return "postgres" in engine and not shutil.which("pg_dump")
+
+
 def create_backup(out_dir, keep_days=14, label=""):
     """Write one gzip backup, prune old ones, return its path. Raises BackupError."""
     out_dir = Path(out_dir)
     cfg = connection.settings_dict
     engine = cfg["ENGINE"]
-    if engine.endswith("sqlite3"):
+    if _use_json(engine) and not engine.endswith("sqlite3"):
+        ext, writer = "json", _json
+    elif engine.endswith("sqlite3"):
         ext, writer = "sqlite3", _sqlite
     elif "postgres" in engine:
         ext, writer = "sql", _postgres

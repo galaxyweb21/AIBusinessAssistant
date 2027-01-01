@@ -78,7 +78,12 @@ class Command(BaseCommand):
 
         with tempfile.TemporaryDirectory() as tmp:
             plain = self._unpack(source, Path(tmp))
-            if is_sqlite:
+            is_json = plain.suffix == ".json"
+            if is_json:
+                from accounts import json_backup
+                if not json_backup.looks_like_backup(plain):
+                    raise CommandError("This file is not a valid data backup (.json).")
+            elif is_sqlite:
                 validate_sqlite(plain)
             elif plain.suffix != ".sql":
                 raise CommandError("This backup was made from a different database engine (expected a .sql dump).")
@@ -102,7 +107,13 @@ class Command(BaseCommand):
                     raise CommandError(f"Could not take the safety snapshot ({exc}). Nothing was changed; "
                                        "use --no-snapshot to restore anyway.") from exc
 
-            if is_sqlite:
+            if is_json:
+                from accounts import json_backup
+                try:
+                    json_backup.restore(plain)
+                except json_backup.JsonBackupError as exc:
+                    raise CommandError(f"{exc} (a pre-restore snapshot was taken; restore it to roll back)") from exc
+            elif is_sqlite:
                 restore_sqlite(plain, cfg["NAME"])
             elif is_mysql:
                 from accounts import mysql_backup

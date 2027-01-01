@@ -50,3 +50,10 @@ Move the service to a paid instance (always on) and the database to a paid Postg
 - Login or forms give "CSRF verification failed": `CSRF_TRUSTED_ORIGINS` is missing `https://` or the exact host.
 - Build fails at `migrate`: the `DATABASE_URL` variable is missing; check it is linked to `ai-business-assistant-db`.
 - Blank or unstyled pages: check the build log for `collectstatic` errors.
+
+## Build error "No matching distribution found for psycopg-binary==3.2.13"
+Render built with the newest Python (the log says "Using Python version 3.15.x via environment variable PYTHON_VERSION"). The app is tested on Python 3.12. In the service's **Environment** tab set `PYTHON_VERSION` to `3.12.10` (or delete the variable, the repository's `.python-version` file says 3.12.10), then **Manual Deploy > Clear build cache & deploy**.
+
+## Backups on Render
+
+`pg_dump` is not available on Render, so the app makes a portable JSON backup instead (`db-*.json.gz`). Turn on `BACKUP_AUTO=True` and set `BACKUP_EMAIL_TO=you@example.com` so every backup is emailed to you. The disk is erased on each deploy, so an emailed or downloaded copy is the only safe one. Restore with `python manage.py restore_database <file> --yes` in the Render shell, or on your own computer against any database.

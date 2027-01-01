@@ -71,7 +71,11 @@ class DataTopicTests(Base):
         self.assertIn("30.0% of sales", today)
         self.assertIn("GH¢10.00", self.ask("profit yesterday"))
         self.assertIn("GH¢40.00", self.ask("what is my total profit all time"))
-        self.assertIn("GH¢0.00", self.ask("profit last month"))
+        # On the 1st of a month, "yesterday" already belongs to last month.
+        from django.utils import timezone
+        now = timezone.localtime()
+        yesterday_in_last_month = (now - timezone.timedelta(days=1)).month != now.month
+        self.assertIn("GH¢10.00" if yesterday_in_last_month else "GH¢0.00", self.ask("profit last month"))
 
     def test_last_week_and_last_month_sales_use_the_right_period(self):
         sale(self.biz, "70.00", days_ago=8)

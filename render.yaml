@@ -11,6 +11,8 @@ services:
     # Secrets are never stored in this file: set them in the Render dashboard.
     # sync:false = keep whatever value is already configured there.
     envVars:
+      # The app is tested on Python 3.12. Without this Render may pick the newest Python, for which some
+      # pinned packages (psycopg-binary 3.2.13) have no build yet.
       - key: PYTHON_VERSION
         value: 3.12.10
       - key: DEBUG

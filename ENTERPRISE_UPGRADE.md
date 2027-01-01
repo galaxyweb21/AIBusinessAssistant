@@ -646,3 +646,17 @@ Install button: a download icon in the top bar (hidden once the app is installed
 
 - `render.yaml` takes `DATABASE_URL` from the dashboard (external Postgres such as Neon, or Render's own); `RBAC_MODE` and `CSP_MODE` are set to `enforce`; the operator account can be created from `DJANGO_SUPERUSER_*` variables during the build (`build.sh`), because the free plan has no shell. Step-by-step guide and free-plan limits: `docs/RENDER.md`.
 - Database connections are health-checked before reuse (`conn_health_checks`), so a sleeping external Postgres does not cause dropped-connection errors.
+
+Render: `.python-version` and `PYTHON_VERSION` in render.yaml pin Python 3.12.10 (Render had picked 3.15, where psycopg-binary 3.2.13 has no build).
+
+## Pass 87 - Backups that work on Render (no `pg_dump` needed)
+
+Render's Python runtime has no PostgreSQL client tools, so the Postgres backup used to fail with "pg_dump not found".
+
+- New `accounts/json_backup.py`: exports every table's rows as a Django JSON fixture (`dumpdata --natural-foreign`, leaving out contenttypes, permissions, sessions and the admin log, which `migrate` rebuilds).
+- `backup_service.create_backup` uses it automatically when the engine is PostgreSQL and `pg_dump` is missing. `BACKUP_FORMAT=json` forces it on any engine. Files are named `db-<stamp>.json.gz`. Where `pg_dump` exists nothing changes.
+- `restore_database` accepts `.json` / `.json.gz` on any engine: it checks the file is a data backup, takes the usual safety snapshot, runs `flush` and `loaddata`, then `migrate`. Because the structure is rebuilt by migrations, a JSON backup can also move data between engines (for example MySQL to Postgres).
+- Listing, download, email, encryption and pruning already work on any `db-*.gz`, so they needed no change.
+- Tests replace the old "missing pg_dump" test and add a JSON round trip, a restore-command test and a file-validation test.
+
+Render notes: the free disk is erased on every deploy and restart, so set `BACKUP_EMAIL_TO` (Brevo works) so each backup is emailed, or download from the Backups page. The free service sleeps when idle, so the 02:00 schedule only runs if the app is awake. Download a backup before each redeploy.

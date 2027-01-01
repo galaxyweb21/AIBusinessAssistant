@@ -54,14 +54,57 @@ class BackupCommandTests(TransactionTestCase):
             with self.assertRaises(CommandError):
                 self._run(d)
 
-    def test_postgres_missing_pg_dump_is_a_clear_error(self):
+    def test_postgres_without_pg_dump_falls_back_to_json_backup(self):
+        """Render has no pg_dump: the backup must still work (portable JSON data file)."""
+        from .helpers import make_tenant
+        make_tenant("alpha")
         with tempfile.TemporaryDirectory() as d, \
                 mock.patch.dict(connection.settings_dict, {"ENGINE": "django.db.backends.postgresql"}), \
                 mock.patch("shutil.which", return_value=None):
-            with self.assertRaisesRegex(CommandError, "pg_dump"):
-                self._run(d)
-            self.assertEqual([f.name for f in Path(d).iterdir() if f.name != "status.json"], [])  # no half-written files
-            self.assertIn("pg_dump", json.loads((Path(d) / "status.json").read_text())["last_error"])
+            self._run(d)
+            files = list(Path(d).glob("db-*.json.gz"))
+            self.assertEqual(len(files), 1)
+            rows = json.loads(gzip.open(files[0]).read())
+            self.assertTrue(any(r["model"] == "auth.user" for r in rows))
+            self.assertFalse(any(r["model"] in ("contenttypes.contenttype", "auth.permission", "sessions.session") for r in rows))
+
+    def test_json_backup_round_trip_restores_data(self):
+        from django.contrib.auth.models import User
+        from .helpers import make_tenant
+        make_tenant("alpha")
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"BACKUP_FORMAT": "json"}):
+            # sqlite keeps its native format unless told otherwise; call the writer directly
+            from accounts import json_backup
+            f = Path(d) / "x.json"
+            json_backup.write_backup(f)
+            self.assertTrue(json_backup.looks_like_backup(f))
+            User.objects.all().delete()
+            self.assertEqual(User.objects.count(), 0)
+            json_backup.restore(f)
+            self.assertEqual(User.objects.filter(username__icontains="alpha").count(), 1)
+
+    def test_json_validation_rejects_other_files(self):
+        from accounts import json_backup
+        with tempfile.TemporaryDirectory() as d:
+            bad = Path(d) / "bad.json"
+            bad.write_text('{"not": "a fixture"}')
+            self.assertFalse(json_backup.looks_like_backup(bad))
+            bad.write_text("nonsense")
+            self.assertFalse(json_backup.looks_like_backup(bad))
+
+    def test_restore_command_accepts_json_backup(self):
+        from django.contrib.auth.models import User
+        from .helpers import make_tenant
+        make_tenant("alpha")
+        with tempfile.TemporaryDirectory() as d:
+            from accounts import json_backup
+            raw = Path(d) / "db-20260101-000000.json"
+            json_backup.write_backup(raw)
+            gz = Path(d) / "db-20260101-000000.json.gz"
+            gz.write_bytes(gzip.compress(raw.read_bytes()))
+            User.objects.all().delete()
+            call_command("restore_database", str(gz), yes=True, no_snapshot=True, backup_dir=d)
+            self.assertEqual(User.objects.filter(username__icontains="alpha").count(), 1)
 
 
 class BackupEmailTests(TransactionTestCase):
