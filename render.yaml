@@ -11,6 +11,8 @@ services:
     # Secrets are never stored in this file: set them in the Render dashboard.
     # sync:false = keep whatever value is already configured there.
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
       - key: DEBUG
         value: "False"
       - key: SECRET_KEY
